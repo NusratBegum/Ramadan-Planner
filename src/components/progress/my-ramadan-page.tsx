@@ -156,7 +156,7 @@ function MonthView({ season, readOnly = false }: { season: RamadanSeason; readOn
 
   const nameOf = (noted: string) => {
     const old = OLD_KEYS.find((k) => k === noted);
-    return old ? tChecklist(old) : noted;
+    return old ? tChecklist(old) : plan.displayTitle(noted);
   };
 
   const amalGroups = (day: number): AmalGroup[] => {
@@ -289,7 +289,7 @@ function MonthView({ season, readOnly = false }: { season: RamadanSeason; readOn
                         <span className="rp-row block text-rp-ink">{tPlan("nightLabel", { n: n(o.night) })}</span>
                         <span className="rp-caption block text-rp-muted">{t("nightEvening", { date: formatDayMonth(o.eveningISO, locale) })}</span>
                         <span className={cn("rp-small block break-words", done.length > 0 ? "text-rp-ink" : "text-rp-muted")}>
-                          {!o.begun ? t("upcoming") : done.length > 0 ? done.join(" · ") : t("nothingNoted")}
+                          {!o.begun ? t("upcoming") : done.length > 0 ? done.map(nameOf).join(" · ") : t("nothingNoted")}
                         </span>
                       </span>
                       {o.begun ? <ChevronRightIcon size={20} className="shrink-0 text-rp-muted" /> : null}

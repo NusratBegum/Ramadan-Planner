@@ -208,7 +208,12 @@
             "nightQuran": "Quran recitation",
             "tahajjud": "Tahajjud",
             "qadrDua": "Laylatul Qadr dua",
-            "quranPara": "Quran · juz {n}"
+            "quranPara": "Quran · juz {n}",
+            "fitra": "Work out and give fitra",
+            "clothes": "Get Eid clothes ready",
+            "shopping": "Shop for Eid cooking",
+            "travel": "Tickets and bags for the trip home",
+            "jamaat": "Find out when and where the Eid prayer is"
         },
         "itemMeta": {
             "morningDhikr": "Suggested 10 minutes",
@@ -267,7 +272,9 @@
             "dhuhrToIftar": "Daytime",
             "afterIftar": "Iftar & night"
         },
-        "editItem": "Edit {title}"
+        "editItem": "Edit {title}",
+        "eidTitle": "Eid preparation",
+        "eidFitraLink": "Fitra calculator"
     },
     "reminders": {
         "title": "Prayer & Sehri-Iftar Reminders",
@@ -634,7 +641,15 @@
         "rule1": "This is an estimate tool; consult a qualified scholar for personal rulings.",
         "rule2": "Zakat is generally due when wealth stays above Nisab for one lunar year (hawl).",
         "rule3": "Nisab value changes with gold/silver prices; set your local Nisab value accordingly.",
-        "rule4": "Only zakatable assets and payable short-term debts should be entered."
+        "rule4": "Only zakatable assets and payable short-term debts should be entered.",
+        "fitraTitle": "Fitra calculator",
+        "fitraUnpublished": "Islamic Foundation Bangladesh has not published the {year} fitra rate yet (last checked {date}). Enter the rate you were given.",
+        "fitraPublished": "Islamic Foundation Bangladesh rate for {year}: from ৳{lowest} to ৳{highest} per person (published {date}). Enter the rate you will give.",
+        "fitraSource": "See the Islamic Foundation notice",
+        "fitraPeople": "People in the household",
+        "fitraPeoplePlaceholder": "Number of people",
+        "fitraPerPerson": "Fitra per person",
+        "fitraTotal": "Total fitra"
     },
     "prompt": {
         "title": "Save your progress",

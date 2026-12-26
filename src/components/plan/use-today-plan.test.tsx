@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WithIntl } from "@/components/prayer/test-utils";
 import { PLAN_ITEM_META_KEY } from "./plan-item-meta";
 
-const api = vi.hoisted(() => ({ goalSaveOk: false, noteAmal: vi.fn(async (input: unknown) => ({ ok: true, input })) }));
+const api = vi.hoisted(() => ({ goalSaveOk: false, tasks: [] as unknown[], noteAmal: vi.fn(async (input: unknown) => ({ ok: true, input })) }));
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ user: { id: "u1" }, loading: false, isGuest: false }),
 }));
@@ -14,7 +14,7 @@ vi.mock("@/actions/planner", () => ({
     ok: true,
     data: [{ id: "g1", title: "যিকর", targetCount: 100, targetUnit: "বার", isCompleted: true, sortOrder: 0 }],
   })),
-  listPlanTasksAction: vi.fn(async () => ({ ok: true, data: [] })),
+  listPlanTasksAction: vi.fn(async () => ({ ok: true, data: api.tasks })),
   updatePrayerGoalAction: vi.fn(async (g: unknown) => (api.goalSaveOk ? { ok: true, data: g } : { ok: false, error: "x" })),
   createPlanTaskAction: vi.fn(),
   createPrayerGoalAction: vi.fn(),
@@ -76,5 +76,42 @@ describe("useTodayPlan goal ticks (signed in)", () => {
     await waitFor(() =>
       expect(api.noteAmal).toHaveBeenCalledWith({ clerkId: "u1", day: 11, logDate: "2027-02-19", title: "তাহাজ্জুদ", done: true }),
     );
+  });
+});
+
+describe("useTodayPlan titles and Eid items", () => {
+  const task = (id: string, title: string, more = {}) => ({ id, title, isDone: false, dueDate: null, sortOrder: 0, ...more });
+  const english = ({ children }: { children: ReactNode }) => <WithIntl locale="en">{children}</WithIntl>;
+
+  beforeEach(() => {
+    localStorage.clear();
+    api.noteAmal.mockClear();
+    api.tasks = [
+      task("a", "তারাবি"),
+      task("b", "মায়ের জন্য দোয়া"),
+      task("c", "আমার তারাবি"),
+      task("e", "ঈদের কাপড় গুছিয়ে রাখা", { isDone: true, dueDate: "2027-02-18" }),
+    ];
+    // "c" was a suggestion the user renamed: their own wording stays.
+    localStorage.setItem(PLAN_ITEM_META_KEY, JSON.stringify({ c: { key: "taraweeh" } }));
+  });
+
+  it("shows a suggestion in the current language, whatever language it was added in", async () => {
+    const { result } = renderHook(() => useTodayPlan("2027-02-20"), { wrapper: english });
+    await waitFor(() => expect(result.current.plan.ready).toBe(true));
+    const titles = Object.fromEntries(result.current.rows.map((r) => [r.id, r.title]));
+    expect(titles).toMatchObject({ a: "Taraweeh", b: "মায়ের জন্য দোয়া", c: "আমার তারাবি" });
+    expect(result.current.rows.find((r) => r.id === "a")?.rawTitle).toBe("তারাবি");
+  });
+
+  it("keeps Eid preparation out of the day's list and counts, and out of the amal record", async () => {
+    const { result } = renderHook(() => useTodayPlan("2027-02-20"), { wrapper: english });
+    await waitFor(() => expect(result.current.plan.ready).toBe(true));
+    expect(result.current.rows.map((r) => r.id)).not.toContain("e");
+    expect(result.current.eidRows).toMatchObject([{ id: "e", title: "Get Eid clothes ready", done: true }]);
+    expect(result.current.done).toBe(0);
+    await act(async () => result.current.toggleRow(result.current.eidRows[0], false));
+    await waitFor(() => expect(result.current.eidRows[0].done).toBe(false));
+    expect(api.noteAmal).not.toHaveBeenCalled();
   });
 });

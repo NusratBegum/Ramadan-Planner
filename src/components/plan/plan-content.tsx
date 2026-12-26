@@ -22,6 +22,7 @@ import { SupportCard } from "@/components/today/home-sections";
 import { useSadaqahDismissal } from "@/components/today/sadaqah-dismissal";
 import {
   DAY_DEFAULTS,
+  EID_DEFAULTS,
   LEGACY_DEFAULTS,
   NIGHT_DEFAULTS,
   PLAN_WINDOWS,
@@ -47,7 +48,7 @@ import { useTodayPlan } from "./use-today-plan";
 import { usePlanTimetable } from "./use-plan-context";
 
 const DEFAULTS_BY_KEY: Record<string, DefaultItem> = Object.fromEntries(
-  [...DAY_DEFAULTS, ...LEGACY_DEFAULTS, ...NIGHT_DEFAULTS].map((d) => [d.key, d]),
+  [...DAY_DEFAULTS, ...LEGACY_DEFAULTS, ...NIGHT_DEFAULTS, ...EID_DEFAULTS].map((d) => [d.key, d]),
 );
 // Plain durations and the source line; "sehri", "fajr", "ishaTaraweeh" and "tahajjud" show times instead.
 const STATIC_META = new Set(["morningDhikr", "quran", "sleepDhikr", "nightQuran", "qadrDua"]);
@@ -167,23 +168,23 @@ export function PlanContent({ cookieGuest = false }: { cookieGuest?: boolean }) 
 
   const toggle = (row: ChecklistRowItem, next: boolean) => {
     if (locked) return;
-    const item = byId.get(row.id);
+    const item = byId.get(row.id) ?? today.eidRows.find((r) => r.id === row.id);
     if (item) {
       today.toggleRow(item, next);
       return;
     }
-    // A suggested night practice that is not in the list yet: ticking it adds it, already done.
+    // A suggested night practice or Eid item that is not in the list yet: ticking it adds it, already done.
     const key = row.id.replace(/^default:/, "");
     const def = DEFAULTS_BY_KEY[key];
     if (!def || adding.has(key)) return;
     setAdding((prev) => new Set(prev).add(key));
-    const scopeISO = tickScopeISO(true, todayISO, eveningISO);
+    const scopeISO = tickScopeISO(isNightKey(key), todayISO, eveningISO);
     void plan
       .addTask(titleOf(key), next ? scopeISO : undefined)
       .then((id) => {
         if (!id) return;
         remember(id, { window: def.window, key });
-        if (next) today.noteTick(titleOf(key), scopeISO, true);
+        if (next && isNightKey(key)) today.noteTick(titleOf(key), scopeISO, true);
       })
       .finally(() =>
         setAdding((prev) => {
@@ -217,9 +218,11 @@ export function PlanContent({ cookieGuest = false }: { cookieGuest?: boolean }) 
     return true;
   };
 
-  const saveAmal = async (item: AmalEditTarget, { title, window, targetCount }: AmalDraft): Promise<boolean> => {
+  const saveAmal = async (item: AmalEditTarget, { title: typed, window, targetCount }: AmalDraft): Promise<boolean> => {
     const current = byId.get(item.id);
     if (!current) return false;
+    // A suggestion shown translated and left as it was keeps its stored title.
+    const title = typed === item.title ? current.rawTitle : typed;
     if (title !== current.rawTitle || (item.kind === "goal" && targetCount && targetCount !== current.targetCount)) {
       const ok =
         item.kind === "goal"
@@ -246,7 +249,7 @@ export function PlanContent({ cookieGuest = false }: { cookieGuest?: boolean }) 
 
   const editTarget = (row: ChecklistRowItem): AmalEditTarget | null => {
     const item = byId.get(row.id);
-    return item ? { id: item.id, kind: item.kind, title: item.rawTitle, window: item.window, targetCount: item.targetCount } : null;
+    return item ? { id: item.id, kind: item.kind, title: item.key === "quran" ? item.rawTitle : item.title, window: item.window, targetCount: item.targetCount } : null;
   };
   const openEdit = (row: ChecklistRowItem) => {
     const editing = editTarget(row);
@@ -272,12 +275,13 @@ export function PlanContent({ cookieGuest = false }: { cookieGuest?: boolean }) 
   ];
 
   // Tonight's practices: the ones in the list plus the suggestions not added yet.
-  const nightRows: ChecklistRowItem[] = NIGHT_DEFAULTS.map((def) => {
-    const existing = items.find((i) => i.key === def.key);
-    return existing ?? { id: `default:${def.key}`, title: titleOf(def.key), done: adding.has(def.key), meta: metaFor(def.key) };
-  });
+  const withSuggested = (defaults: readonly DefaultItem[], present: readonly (ChecklistRowItem & { key?: string })[]): ChecklistRowItem[] =>
+    defaults.map(
+      ({ key }) => present.find((i) => i.key === key) ?? { id: `default:${key}`, title: titleOf(key), done: adding.has(key), meta: metaFor(key) },
+    );
+  const nightRows = withSuggested(NIGHT_DEFAULTS, items);
   const otherNightItems = items.filter((i) => isNightKey(i.key) && !NIGHT_DEFAULTS.some((d) => d.key === i.key));
-  const nightPending = new Set([...plan.pending, ...[...adding].map((k) => `default:${k}`)]);
+  const suggestedPending = new Set([...plan.pending, ...[...adding].map((k) => `default:${k}`)]);
 
   // Sadaqah card: the shared visibility rule (never in the sehri phase or within 15 minutes of a prayer).
   const phaseTimings = knownToday
@@ -367,7 +371,7 @@ export function PlanContent({ cookieGuest = false }: { cookieGuest?: boolean }) 
               items={[...nightRows, ...otherNightItems]}
               onToggle={toggle}
               disabled={locked}
-              pending={nightPending}
+              pending={suggestedPending}
               labelledBy="tonight-amal"
             />
           </section>
@@ -427,6 +431,25 @@ export function PlanContent({ cookieGuest = false }: { cookieGuest?: boolean }) 
               {tasks.length > 0 ? <p className="rp-caption -mt-2 px-4 text-rp-muted">{t(fineHover ? "hoverHint" : "swipeHint")}</p> : null}
               {items.length > 0 ? <AddAmalButton disabled={locked} onClick={() => setSheet({ open: true, editing: null })} /> : null}
             </section>
+
+            {/* The last ten days: practical preparation for Eid. */}
+            {ramadanDay !== null && ramadanDay >= 21 ? (
+              <section aria-labelledby="plan-eid" data-testid="plan-eid" className="flex flex-col gap-3">
+                <h2 id="plan-eid" className="rp-h2 text-rp-ink">
+                  {t("eidTitle")}
+                </h2>
+                <ChecklistCards
+                  items={withSuggested(EID_DEFAULTS, today.eidRows)}
+                  onToggle={toggle}
+                  disabled={locked}
+                  pending={suggestedPending}
+                  labelledBy="plan-eid"
+                />
+                <Button asChild variant="soft">
+                  <Link href="/zakat#fitra">{t("eidFitraLink")}</Link>
+                </Button>
+              </section>
+            ) : null}
 
             {/* 2-3. The trackers (their own data flows: guest local storage or the daily log), keyed by the Ramadan
                 day (day 1 outside Ramadan). Fajr and the Quran have no checklist suggestion of their own, so neither is

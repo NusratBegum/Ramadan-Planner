@@ -1,7 +1,7 @@
 // The default-suggestion titles in both languages, so an item added in one language is still recognised as its
 // suggestion after a language switch or on a device set to the other language (matchDefaultKey). Only these few
 // strings are bundled, not the other language's whole message file. They must equal `plan.items.<key>` in
-// src/messages/bn.json and en.json (default-titles.test.ts fails otherwise); keys match DAY_DEFAULTS/NIGHT_DEFAULTS.
+// src/messages/bn.json and en.json (default-titles.test.ts fails otherwise); keys match DAY_DEFAULTS/NIGHT_DEFAULTS/EID_DEFAULTS.
 // `aliases` are earlier titles of the same suggestion, still recognised for items added before a rename.
 export const DEFAULT_TITLES: Readonly<Record<string, { readonly bn: string; readonly en: string; readonly aliases?: readonly string[] }>> = {
   sehri: { bn: "সেহরি ও নিয়ত", en: "Sehri and intention" },
@@ -16,6 +16,11 @@ export const DEFAULT_TITLES: Readonly<Record<string, { readonly bn: string; read
   "night:nightQuran": { bn: "কুরআন তিলাওয়াত", en: "Quran recitation" },
   "night:tahajjud": { bn: "তাহাজ্জুদ", en: "Tahajjud" },
   "night:qadrDua": { bn: "লাইলাতুল কদরের দোয়া", en: "Laylatul Qadr dua", aliases: ["Laylat al-Qadr dua"] },
+  "eid:fitra": { bn: "ফিতরা হিসাব করে দেওয়া", en: "Work out and give fitra" },
+  "eid:clothes": { bn: "ঈদের কাপড় গুছিয়ে রাখা", en: "Get Eid clothes ready" },
+  "eid:shopping": { bn: "ঈদের রান্নার বাজার", en: "Shop for Eid cooking" },
+  "eid:travel": { bn: "বাড়ি যাওয়ার টিকিট ও ব্যাগ গোছানো", en: "Tickets and bags for the trip home" },
+  "eid:jamaat": { bn: "ঈদের জামাতের সময় ও জায়গা জেনে নেওয়া", en: "Find out when and where the Eid prayer is" },
 };
 
 /** Every known title per default key: both bundled languages plus any extra (e.g. the current locale's message). */
