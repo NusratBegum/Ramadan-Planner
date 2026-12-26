@@ -36,6 +36,13 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   };
 }
 
+/** Node prints its warnings through console.error too: "(node:4) …Warning: …", then "(Use `node --trace-…". */
+export function beforeSend(event: ErrorEvent): ErrorEvent | null {
+  if (/^\((?:node:\d+\)|Use `node )/.test(event.message ?? event.exception?.values?.[0]?.value ?? "")) return null;
+  keepAwake();
+  return scrubEvent(event);
+}
+
 export function startServerMonitoring(): void {
   const dsn = process.env.SENTRY_DSN || process.env.VITE_SENTRY_DSN;
   if (!dsn || process.env.VERCEL_ENV !== "production") return;
@@ -45,9 +52,6 @@ export function startServerMonitoring(): void {
     defaultIntegrations: false,
     // Handlers catch their errors and log them with console.error: each becomes an event.
     integrations: [captureConsoleIntegration({ levels: ["error"] })],
-    beforeSend: (event) => {
-      keepAwake();
-      return scrubEvent(event);
-    },
+    beforeSend,
   });
 }

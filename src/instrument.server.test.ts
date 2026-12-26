@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { scrubEvent } from "./instrument.server";
+import { beforeSend, scrubEvent } from "./instrument.server";
 
 it("a server error report carries no personal text", () => {
   const secret = "আমার ডায়েরি";
@@ -20,4 +20,11 @@ it("a server error report carries no personal text", () => {
   expect(JSON.stringify(out)).not.toMatch(/ডায়েরি|cookie|user_1/);
   expect(out.message).toBe("Can't reach database server at db.example:5432");
   expect(out.exception?.values?.[0].value).toBe("Can't reach database server at db.example:5432");
+});
+
+it("Node's own start-up warnings are not errors", () => {
+  const at = (message: string) => beforeSend({ type: undefined, message });
+  expect(at("(node:4) [DEP0169] DeprecationWarning: `url.parse()` is deprecated\n(Use `node --trace-warnings ...` to show where)")).toBeNull();
+  expect(at("(Use `node --trace-warnings ...` to show where the warning was created)")).toBeNull();
+  expect(at("[push/dispatch] push failed 500")).not.toBeNull();
 });
