@@ -22,9 +22,13 @@ it("a server error report carries no personal text", () => {
   expect(out.exception?.values?.[0].value).toBe("Can't reach database server at db.example:5432");
 });
 
-it("Node's own start-up warnings are not errors", () => {
+it("Node's own warnings and signed-out visitors are not errors", () => {
   const at = (message: string) => beforeSend({ type: undefined, message });
   expect(at("(node:4) [DEP0169] DeprecationWarning: `url.parse()` is deprecated\n(Use `node --trace-warnings ...` to show where)")).toBeNull();
   expect(at("(Use `node --trace-warnings ...` to show where the warning was created)")).toBeNull();
   expect(at("[push/dispatch] push failed 500")).not.toBeNull();
+  // A signed-out visitor's 401 is the answer meant for them.
+  const thrown = (value: string) => beforeSend({ type: undefined, exception: { values: [{ type: "Error", value }] } });
+  expect(thrown("Unauthorized")).toBeNull();
+  expect(thrown("Can't reach database server")).not.toBeNull();
 });
