@@ -29,8 +29,12 @@ export type SaveRamadanDatesInput = z.infer<typeof saveRamadanDatesSchema>;
 /** The moon can move the calculated start by a day either way. */
 export const startChoices = (calculatedISO: string): string[] => [-1, 0, 1].map((d) => shiftISO(calculatedISO, d));
 
-/** The moon is looked for on the evening before a possible first fast, not earlier. */
-export const canConfirmStart = (startISO: string, todayISO: string): boolean => todayISO >= shiftISO(startISO, -1);
+/**
+ * The day whose evening settles a start: the one before it, not earlier. "Not sighted" on the evening before the
+ * calculated date already settles the day after it.
+ */
+export const startKnownFrom = (startISO: string, calculatedISO: string): string =>
+  shiftISO(startISO < calculatedISO ? startISO : calculatedISO, -1);
 
 /** And again on the evening of the 29th. */
 export const canConfirmEnd = (startISO: string, todayISO: string): boolean => todayISO >= shiftISO(startISO, 28);

@@ -2,9 +2,9 @@
 import "@tanstack/react-start/server-only";
 import {
   canConfirmEnd,
-  canConfirmStart,
   saveRamadanDatesSchema,
   startChoices,
+  startKnownFrom,
   type RamadanDatesDTO,
   type RamadanDatesResult,
 } from "@/actions/ramadan-dates-admin-schemas";
@@ -62,7 +62,7 @@ export async function saveRamadanDatesImpl(userId: string, input: unknown): Prom
   const allowed =
     year === base.year &&
     startChoices(base.calculatedISO).includes(startISO) &&
-    (!startConfirmed || canConfirmStart(startISO, base.todayISO)) &&
+    (!startConfirmed || base.todayISO >= startKnownFrom(startISO, base.calculatedISO)) &&
     (days === null || canConfirmEnd(startISO, base.todayISO));
   if (!allowed) return { ok: false, error: "invalid_input" };
 

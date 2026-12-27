@@ -69,7 +69,7 @@ values (see `.github/workflows`). Never commit real keys.
    Also `docs/quran-duas.md`: 51 duas chosen by ayah reference, hidden until approved (`quranDuas` in `src/config/features.ts`).
 6. **Social logins**: production credentials for Google, Apple and Facebook in Clerk.
 7. Engineering follow-ups: the ±minute adjustment of prayer times in account reminders, email and ICS (screens have it; needs a profile column),
-   loading Clerk only when needed, a lighter Bengali font.
+   (done in release 3: Clerk loads only for a session or a sign-in page; the Bengali font is 137 KB, `scripts/build-bengali-font.py`).
    Every year: when the Islamic Foundation publishes the next timetable, replace `src/lib/ifb-1448.ts` (its header says
    where the figures come from). Without it the app falls back to the calculated times.
    Also run `node scripts/generate-brand-assets.mjs districts` with the new year in `scripts/brand/og-district.svg`.

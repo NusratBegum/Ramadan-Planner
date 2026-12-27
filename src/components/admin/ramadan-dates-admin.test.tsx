@@ -21,11 +21,11 @@ it("shows what everyone will see before saving, and saves it", async () => {
   a.get.mockResolvedValue({ ok: true, data });
   a.save.mockImplementation(async (input) => ({ ok: true, data: { ...data, decision: input } }));
   show();
-  fireEvent.click(await screen.findByRole("radio", { name: "Confirmed: the moon has been sighted" }));
+  fireEvent.click(await screen.findByRole("radio", { name: "Confirmed: the committee has announced it" }));
   expect(screen.getByTestId("ramadan-preview")).toHaveTextContent("the first fast is on 9 February. Eid is expected on 10 March or 11 March.");
-  // Another date needs its own confirmation: its evening has not come.
+  // Another date needs its own confirmation ("not sighted" on this evening settles it too).
   fireEvent.click(screen.getByRole("radio", { name: "10 February" }));
-  expect(screen.queryByRole("radio", { name: /Confirmed/ })).toBeNull();
+  expect(screen.getByRole("radio", { name: /Confirmed/ })).not.toBeChecked();
   expect(screen.getByTestId("ramadan-preview")).toHaveTextContent("expected on 10 February, not confirmed");
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Saved");

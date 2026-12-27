@@ -119,15 +119,15 @@ describe("MyRamadanPage during Ramadan", () => {
     expect(screen.getByTestId("share-recap")).toBeEnabled();
   });
 
-  it("keeps the reflection as the last day's journal, without losing the dua there", async () => {
+  it("keeps the reflection on roza 29, which every Ramadan has, without losing the dua there", async () => {
     state.season = { phase: "after", month: MONTH, day: null, daysLeft: null };
     state.today = "2027-03-20";
-    writeGuestDay("2027-03-10", { journal: { ...EMPTY_DAY.journal, myDua: "dua" } });
+    writeGuestDay("2027-03-09", { journal: { ...EMPTY_DAY.journal, myDua: "dua" } });
     show();
     const box = screen.getByRole("textbox");
     fireEvent.change(box, { target: { value: "Calm mornings" } });
     fireEvent.blur(box);
-    await waitFor(() => expect(readGuestDay("2027-03-10").journal).toMatchObject({ reflection: "Calm mornings", myDua: "dua" }));
+    await waitFor(() => expect(readGuestDay("2027-03-09").journal).toMatchObject({ reflection: "Calm mornings", myDua: "dua" }));
   });
 });
 

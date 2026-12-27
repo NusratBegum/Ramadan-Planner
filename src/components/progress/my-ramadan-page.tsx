@@ -198,7 +198,8 @@ function MonthView({ season, readOnly = false }: { season: RamadanSeason; readOn
 
   const opened = openDay !== null ? days[openDay - 1] : null;
   const showRecap = recapOpen(season);
-  const lastJournal = records[month.days - 1].journal;
+  // Kept on roza 29, which every Ramadan has: the 30th can still fall away after this is written.
+  const lastJournal = records[28].journal;
 
   const grid = (
     <Card>
@@ -217,7 +218,7 @@ function MonthView({ season, readOnly = false }: { season: RamadanSeason; readOn
       <Reflection
         value={lastJournal.reflection}
         readOnly={readOnly}
-        onSave={(reflection) => save(month.days, { journal: { ...lastJournal, reflection } })}
+        onSave={(reflection) => save(29, { journal: { ...lastJournal, reflection } })}
       />
       <ShareRecap year={month.year} stats={stats} />
     </>

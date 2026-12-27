@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "@/i18n/use-intl";
 import type { AdminAccess } from "@/actions/admin-access";
 import { getRamadanDatesAction, saveRamadanDatesAction } from "@/actions/ramadan-dates-admin";
-import { canConfirmEnd, canConfirmStart, startChoices, type RamadanDatesDTO } from "@/actions/ramadan-dates-admin-schemas";
+import { canConfirmEnd, startChoices, startKnownFrom, type RamadanDatesDTO } from "@/actions/ramadan-dates-admin-schemas";
 import { AdminGate } from "@/components/admin/announcements-admin-page";
 import { AdminTabs } from "@/components/admin/admin-tabs";
 import { ChoiceRows, StatusNote } from "@/components/settings/settings-ui";
@@ -42,7 +42,7 @@ export function RamadanDatesAdmin() {
 
   const errorText = error && t(error === "not_ready" ? "notReady" : stored ? "saveError" : "loadError");
   const day = (iso: string) => formatDayMonth(iso, locale);
-  const startOpen = stored !== null && canConfirmStart(draft.startISO, stored.todayISO);
+  const startOpen = stored !== null && stored.todayISO >= startKnownFrom(draft.startISO, stored.calculatedISO);
   const endOpen = stored !== null && draft.startConfirmed && canConfirmEnd(draft.startISO, stored.todayISO);
   const eid = (days: number) => day(shiftISO(draft.startISO, days));
 
@@ -100,7 +100,7 @@ export function RamadanDatesAdmin() {
                 ]}
               />
             ) : (
-              <p className="rp-small text-rp-muted">{t("startLater", { date: day(shiftISO(draft.startISO, -1)) })}</p>
+              <p className="rp-small text-rp-muted">{t("startLater", { date: day(startKnownFrom(draft.startISO, stored.calculatedISO)) })}</p>
             )}
           </section>
           <section className="space-y-2">

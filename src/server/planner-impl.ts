@@ -10,7 +10,8 @@ import { withAmal } from "@/lib/day-records";
 import { CHECKLIST_MAX_ITEMS } from "@/lib/planner-limits";
 import { prisma } from "@/lib/prisma";
 import { todayISOInZone } from "@/lib/prayer-phase";
-import { hijriYearForDate, inRamadanWindow, pastRozaOne } from "@/lib/ramadan-date";
+import { shiftISO } from "@/lib/local-day";
+import { hijriYearForDate, pastRozaOne } from "@/lib/ramadan-date";
 import {
   daySchema,
   noteAmalSchema,
@@ -124,9 +125,6 @@ async function resolveLogDate(userId: string, day: number, todayISO: string | un
   return { logDate, ramadanYear: hijriYearForDate(logDate) + (day === 1 && pastRozaOne(logDate) ? 1 : 0) };
 }
 
-/** Whether a stored row is of a Ramadan day: outside Ramadan the trackers use day 1 (and no other day) too. */
-const isRozaRow = (day: number, dateISO: string) => day !== 1 || (inRamadanWindow(dateISO) && !pastRozaOne(dateISO));
-
 const parseCount = (s: string) => Math.max(0, Number.parseInt(s || "0", 10) || 0);
 
 const EMPTY_LOG_FIELDS = {
@@ -142,36 +140,50 @@ const EMPTY_LOG_FIELDS = {
 };
 
 /**
- * Which of a Ramadan's 30 rows holds a date. The date says which day a row is: the moon can move the start after days
- * were noted, so a row keeps its date and `day` is only its place in the (user, year, day) key. `day` is the place the
- * app asks for; when another date of this Ramadan has it, the new date takes a free one. `replaces`: the row there is of
- * another date and starts empty.
+ * Which of a year's 30 rows a new date takes. A row is its date's: `day` is only a place in the (user, year, day) key,
+ * because the moon can move the start after days were noted. The place the app asks for if it is free, else another free
+ * one, else the oldest date's: with 30 places, that one is always from before the month.
  */
-export function rowForDate(
-  rows: ReadonlyArray<{ day: number; logDate: Date | null }>,
+export function placeForDate(
+  rows: ReadonlyArray<{ day: number; logDate: Date }>,
   day: number,
-  dateISO: string,
-): { day: number; replaces: boolean } {
-  const same = rows.filter((r) => isoDay(r.logDate) === dateISO);
-  if (same.length > 0) return { day: (same.find((r) => r.day === day) ?? same[0]).day, replaces: false };
-  const holder = rows.find((r) => r.day === day);
-  if (!holder) return { day, replaces: false };
-  if (!isRozaRow(day, isoDay(holder.logDate) ?? "")) return { day, replaces: true };
+): { day: number; replaces: Date | null } {
+  if (!rows.some((r) => r.day === day)) return { day, replaces: null };
   // From the last place down, so that the following days still find their own place free.
-  for (let free = 30; free > 1; free--) if (!rows.some((r) => r.day === free)) return { day: free, replaces: false };
-  // All 30 are taken by other dates: the earliest is from before the month as it stands now.
-  const earliest = rows.reduce((a, b) => ((isoDay(b.logDate) ?? "") < (isoDay(a.logDate) ?? "") ? b : a));
-  return { day: earliest.day, replaces: true };
+  for (let free = 30; free > 0; free--) if (!rows.some((r) => r.day === free)) return { day: free, replaces: null };
+  const oldest = rows.reduce((a, b) => (b.logDate < a.logDate ? b : a));
+  return { day: oldest.day, replaces: oldest.logDate };
 }
+
+/** The row of a date, in whichever year and place it was first saved: what counts as roza 30 can become 1 Shawwal. */
+const rowOfDate = (userId: string, logDate: string) =>
+  prisma.dailyLog.findFirst({
+    where: { userId, logDate: dateColumn(logDate) },
+    orderBy: { updatedAt: "desc" },
+    select: { ...dailyLogSelect, ramadanYear: true },
+  });
 
 async function upsertDailyLog(
   userId: string,
   payload: z.infer<typeof saveDailyLogSchema>,
 ): Promise<ActionResult<DailyLogDTO>> {
   try {
-    const { logDate, ramadanYear } = await resolveLogDate(userId, payload.day, payload.logDate);
-    const rows = await prisma.dailyLog.findMany({ where: { userId, ramadanYear }, select: { day: true, logDate: true } });
-    const { day, replaces } = rowForDate(rows, payload.day, logDate);
+    const { logDate, ramadanYear: newYear } = await resolveLogDate(userId, payload.day, payload.logDate);
+    const existing = await rowOfDate(userId, logDate);
+    const ramadanYear = existing?.ramadanYear ?? newYear;
+    let day = existing?.day;
+    if (day === undefined) {
+      const rows = await prisma.dailyLog.findMany({ where: { userId, ramadanYear }, select: { day: true, logDate: true } });
+      const place = placeForDate(rows, payload.day);
+      day = place.day;
+      // Emptied only while it still holds the old date, so that of two saves at once the second keeps the first's part.
+      if (place.replaces) {
+        await prisma.dailyLog.updateMany({
+          where: { userId, ramadanYear, day, logDate: place.replaces },
+          data: { ...EMPTY_LOG_FIELDS, logDate: dateColumn(logDate) },
+        });
+      }
+    }
 
     // Only the fields this save carries: an update never rewrites the others from a stale read, so two saves at
     // once (a prayer tick and the debounced Quran note, or two tabs) cannot undo each other.
@@ -189,13 +201,11 @@ async function upsertDailyLog(
       ...(payload.journal ? { journalText: payload.journal.reflection, myDua: payload.journal.myDua } : {}),
       ...(payload.dayTaskDone !== undefined ? { dayTaskDone: payload.dayTaskDone } : {}),
     };
-    const fresh = { ...EMPTY_LOG_FIELDS, ...sent, logDate: dateColumn(logDate) };
 
     const row = await prisma.dailyLog.upsert({
       where: { userId_ramadanYear_day: { userId, ramadanYear, day } },
-      create: { userId, ramadanYear, day, ...fresh },
-      // A row left from another day (outside Ramadan every day maps to day 1) starts empty, not with old ticks.
-      update: replaces ? fresh : { ...sent, logDate: dateColumn(logDate) },
+      create: { userId, ramadanYear, day, ...EMPTY_LOG_FIELDS, ...sent, logDate: dateColumn(logDate) },
+      update: { ...sent, logDate: dateColumn(logDate) },
       select: dailyLogSelect,
     });
     return { ok: true, data: normalizeDailyLog(row) };
@@ -216,22 +226,15 @@ export async function getDailyLogImpl(
   }
 
   try {
-    const { logDate, ramadanYear } = await resolveLogDate(userId, parsed.data.day, parsed.data.date);
-    const row = await prisma.dailyLog.findFirst({
-      where: { userId, ramadanYear, logDate: dateColumn(logDate) },
-      orderBy: { updatedAt: "desc" },
-      select: dailyLogSelect,
-    });
+    const { logDate } = await resolveLogDate(userId, parsed.data.day, parsed.data.date);
+    const row = await rowOfDate(userId, logDate);
     return { ok: true, data: row ? normalizeDailyLog(row) : null };
   } catch (error) {
     return fail("getDailyLog", error, "load_failed");
   }
 }
 
-/**
- * Every daily log of the Ramadan that `date` is in; each one's `date` says which roza it is (at most 30 rows: the key is user, year, day). A day-1 row
- * written outside Ramadan is left out: the trackers use day 1 then, and other days only ever come from Ramadan.
- */
+/** The daily logs around `date`, the middle of a Ramadan: all of that month's days, each found by its own `date`. */
 export async function listRamadanLogsImpl(userId: string, date: string): Promise<ActionResult<DailyLogDTO[]>> {
   const parsed = ramadanLogsSchema.safeParse({ date });
   if (!parsed.success) {
@@ -240,11 +243,11 @@ export async function listRamadanLogsImpl(userId: string, date: string): Promise
 
   try {
     const rows = await prisma.dailyLog.findMany({
-      where: { userId, ramadanYear: hijriYearForDate(parsed.data.date) },
-      orderBy: { day: "asc" },
+      where: { userId, logDate: { gte: dateColumn(shiftISO(parsed.data.date, -16)), lte: dateColumn(shiftISO(parsed.data.date, 16)) } },
+      orderBy: { updatedAt: "asc" },
       select: dailyLogSelect,
     });
-    return { ok: true, data: rows.filter((row) => isRozaRow(row.day, isoDay(row.logDate) ?? "")).map(normalizeDailyLog) };
+    return { ok: true, data: rows.map(normalizeDailyLog) };
   } catch (error) {
     return fail("listRamadanLogs", error, "load_failed");
   }

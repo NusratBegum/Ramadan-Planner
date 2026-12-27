@@ -28,7 +28,6 @@ import {
   listRamadanLogsImpl,
   listReminderRulesImpl,
   noteAmalImpl,
-  rowForDate,
   saveDailyLogImpl,
   updatePlanTaskImpl,
   updatePrayerGoalImpl,
@@ -107,31 +106,19 @@ describe("daily logs", () => {
     dayTaskDone: true,
   };
 
-  it("getDailyLog: the user's row for this Ramadan (Hijri year of the client's local date)", async () => {
+  it("getDailyLog: the user's row of that date, whatever day number or year it was saved under", async () => {
     m.prisma.dailyLog.findFirst.mockResolvedValue(row);
     await expect(getDailyLogImpl(USER, 3, "2027-02-11")).resolves.toEqual({ ok: true, data: dto });
-    // By its date, whatever day number it was saved under.
-    expect(m.prisma.dailyLog.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: USER, ramadanYear: 1448, logDate: row.logDate } }),
-    );
-    // A date in the next Ramadan reads that year's row, not this one.
-    await getDailyLogImpl(USER, 3, "2028-02-10");
-    expect(m.prisma.dailyLog.findFirst.mock.calls[1][0].where.ramadanYear).toBe(1449);
+    expect(m.prisma.dailyLog.findFirst.mock.calls[0][0].where).toEqual({ userId: USER, logDate: row.logDate });
     expect(m.prisma.userProfile.findUnique).not.toHaveBeenCalled();
   });
 
-  it("listRamadanLogs: only this user's rows of that Ramadan, without rows written outside it", async () => {
-    m.prisma.dailyLog.findMany.mockResolvedValue([
-      { ...row, day: 1, logDate: new Date("2026-12-25T00:00:00Z") }, // the off-season day 1
-      { ...row, logDate: new Date("2027-02-11T00:00:00Z") },
-      { ...row, id: "log-30", day: 30, logDate: new Date("2027-03-10T00:00:00Z") },
-    ]);
-    const res = await listRamadanLogsImpl(USER, "2027-02-23");
-    expect(res).toEqual({ ok: true, data: [dto, { ...dto, id: "log-30", day: 30, date: "2027-03-10" }] });
-    expect(m.prisma.dailyLog.findMany.mock.calls[0][0].where).toEqual({ userId: USER, ramadanYear: 1448 });
-    // Last year's Ramadan is another set of rows.
-    await listRamadanLogsImpl(USER, "2026-03-05");
-    expect(m.prisma.dailyLog.findMany.mock.calls[1][0].where).toEqual({ userId: USER, ramadanYear: 1447 });
+  it("listRamadanLogs: only this user's rows around the middle of that Ramadan", async () => {
+    m.prisma.dailyLog.findMany.mockResolvedValue([row]);
+    await expect(listRamadanLogsImpl(USER, "2027-02-23")).resolves.toEqual({ ok: true, data: [dto] });
+    expect(m.prisma.dailyLog.findMany.mock.calls[0][0].where).toEqual({
+      userId: USER, logDate: { gte: new Date("2027-02-07T00:00:00Z"), lte: new Date("2027-03-11T00:00:00Z") },
+    });
   });
 
   it("listRamadanLogs: invalid_input without a query; load_failed", async () => {
@@ -154,21 +141,6 @@ describe("daily logs", () => {
     await saveDailyLogImpl(USER, { day: 1, logDate: "2027-02-09", prayers: { fajr: true } });
     await saveDailyLogImpl(USER, { day: 30, logDate: "2027-03-12", prayers: { fajr: true } });
     expect([yearOf(1), yearOf(2), yearOf(3)]).toEqual([1448, 1448, 1448]);
-  });
-
-  it("the first days after Ramadan never touch roza 1, and do not show as the next one's", async () => {
-    m.prisma.dailyLog.findMany.mockResolvedValue([]);
-    m.prisma.dailyLog.upsert.mockResolvedValue(row);
-    // 1 Shawwal 1448 on the Umm al-Qura calendar, and the day before it (the month can end a day early locally).
-    for (const logDate of ["2027-03-09", "2027-03-08"]) {
-      m.prisma.dailyLog.upsert.mockClear();
-      await saveDailyLogImpl(USER, { day: 1, logDate, prayers: { fajr: true } });
-      expect(m.prisma.dailyLog.upsert.mock.calls[0][0].where.userId_ramadanYear_day.ramadanYear, logDate).toBe(1449);
-    }
-    // That row is not roza 1 of the next Ramadan, nor of the list.
-    const shawwal = { ...row, day: 1, logDate: new Date("2027-03-09T00:00:00Z") };
-    m.prisma.dailyLog.findMany.mockResolvedValue([shawwal]);
-    await expect(listRamadanLogsImpl(USER, "2028-02-10")).resolves.toEqual({ ok: true, data: [] });
   });
 
   it("noteAmal: adds or removes one title of the day's checklist", async () => {
@@ -202,7 +174,6 @@ describe("daily logs", () => {
       expect(m.prisma.userProfile.findUnique).toHaveBeenCalledWith({ where: { id: USER }, select: { timezone: true } });
       expect(m.prisma.dailyLog.findFirst.mock.calls[0][0].where).toEqual({
         userId: USER,
-        ramadanYear: 1447,
         logDate: new Date("2026-03-02T00:00:00Z"),
       });
     } finally {
@@ -220,7 +191,7 @@ describe("daily logs", () => {
   });
 
   it("saveDailyLog: an update writes only the fields it carries (concurrent saves cannot undo each other)", async () => {
-    m.prisma.dailyLog.findMany.mockResolvedValue([{ day: 3, logDate: new Date("2027-02-12T00:00:00.000Z") }]);
+    m.prisma.dailyLog.findFirst.mockResolvedValue({ ...row, ramadanYear: 1448 });
     m.prisma.dailyLog.upsert.mockResolvedValue({ ...row, prayers: { fajr: true, isha: true } });
     const result = await saveDailyLogImpl(USER, { day: 3, logDate: "2027-02-12", prayers: { fajr: true, isha: true } });
     expect(result).toEqual({ ok: true, data: { ...dto, prayers: { fajr: true, isha: true } } });
@@ -232,38 +203,6 @@ describe("daily logs", () => {
       userId: USER, ramadanYear: 1448, day: 3, logDate, prayers: { fajr: true, isha: true },
       checklist: [], quranPara: 0, quranSurah: "", quranAyah: 0, quranPages: 0, journalText: "", myDua: "", dayTaskDone: false,
     });
-  });
-
-  it("saveDailyLog: outside Ramadan a row from another date starts empty (no old ticks, nothing carried into Ramadan)", async () => {
-    // Nov 2026 is outside Ramadan: every day is day 1 of 1448, the same row as Ramadan 1448 day 1.
-    m.prisma.dailyLog.findMany.mockResolvedValue([{ day: 1, logDate: new Date("2026-11-08T00:00:00.000Z") }]);
-    m.prisma.dailyLog.upsert.mockResolvedValue(row);
-    await saveDailyLogImpl(USER, { day: 1, logDate: "2026-11-09", prayers: { fajr: true } });
-    expect(m.prisma.dailyLog.upsert.mock.calls[0][0].update).toMatchObject({
-      prayers: { fajr: true }, quranPara: 0, journalText: "", dayTaskDone: false, logDate: new Date("2026-11-09T00:00:00.000Z"),
-    });
-  });
-
-  // The moon moves the start after days were noted: a row stays with its date, and no save lands on another date's row.
-  it("saveDailyLog: keeps every date's row when the start of Ramadan moves", () => {
-    const rows = new Map<number, string>();
-    const save = (day: number, dateISO: string) => {
-      const list = [...rows].map(([d, iso]) => ({ day: d, logDate: new Date(`${iso}T00:00:00Z`) }));
-      const to = rowForDate(list, day, dateISO);
-      rows.set(to.day, dateISO);
-      return to;
-    };
-    const iso = (offset: number) => new Date(Date.UTC(2027, 1, 9 + offset)).toISOString().slice(0, 10);
-    expect(save(1, "2027-01-20")).toEqual({ day: 1, replaces: false }); // outside Ramadan
-    expect(save(1, iso(0))).toEqual({ day: 1, replaces: true }); // roza 1 takes that row, empty
-    expect(save(2, iso(1))).toEqual({ day: 2, replaces: false });
-    // Now the start is a day later: 10 February is roza 1.
-    expect(save(1, iso(1))).toEqual({ day: 2, replaces: false });
-    expect(save(2, iso(2))).toEqual({ day: 30, replaces: false });
-    for (let roza = 3; roza <= 29; roza++) expect(save(roza, iso(roza)).replaces).toBe(false);
-    // All 30 rows are taken: only 9 February, which turned out not to be a roza, gives way.
-    expect(save(30, iso(30))).toEqual({ day: 1, replaces: true });
-    expect([...rows.values()].sort()).toEqual(Array.from({ length: 30 }, (_, i) => iso(i + 1)));
   });
 
   it("saveDailyLog: a new row parses the quran counts and trims the surah", async () => {

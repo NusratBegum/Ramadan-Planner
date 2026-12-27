@@ -73,6 +73,9 @@ describe("the founder's Ramadan dates", () => {
     vi.setSystemTime(new Date("2027-02-01T13:00:00Z"));
     expect(await save()).toEqual(refused);
     expect(await save({ startConfirmed: false })).toMatchObject({ ok: true }); // a corrected expectation
+    // 8 February, evening: "not sighted" is announced, so the first fast is on the 10th.
+    vi.setSystemTime(new Date("2027-02-08T13:00:00Z"));
+    expect(await save({ startISO: "2027-02-10" })).toMatchObject({ ok: true });
     vi.setSystemTime(new Date("2027-03-10T13:00:00Z"));
     expect(await save({ days: 29 })).toMatchObject({ ok: true });
   });
