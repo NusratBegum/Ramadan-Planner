@@ -1,14 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createIsomorphicFn } from "@tanstack/react-start";
-import { getRequestHeader } from "@tanstack/react-start/server";
+import { requestCookie } from "@/lib/request-cookie";
 import { navHead } from "@/lib/seo";
 import { signedInFromCookie } from "@/lib/user-location";
 import { PlanContent } from "@/components/plan/plan-content";
 import { prefetchPlan } from "@/lib/prefetch-app-data";
-
-const requestCookie = createIsomorphicFn()
-  .server(() => getRequestHeader("cookie") ?? "")
-  .client(() => document.cookie);
 
 export const Route = createFileRoute("/_app/plan")({
   head: navHead("plan"),
