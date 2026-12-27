@@ -60,6 +60,30 @@ describe("buttonVariants", () => {
   })
 })
 
+describe("a button that becomes disabled", () => {
+  function Minus() {
+    const [n, setN] = useState(1)
+    return createElement(Button, { disabled: n <= 0, onClick: () => setN(n - 1) }, `n ${n}`)
+  }
+
+  it("keeps focus and ignores clicks while focused, then is natively disabled", () => {
+    render(createElement(Minus))
+    const button = screen.getByRole("button") as HTMLButtonElement
+    button.focus()
+    fireEvent.click(button)
+    expect(button.textContent).toBe("n 0")
+    expect(document.activeElement).toBe(button)
+    expect(button.disabled).toBe(false)
+    expect(button.getAttribute("aria-disabled")).toBe("true")
+    // fireEvent returns false when the default (submitting a form) was prevented.
+    expect(fireEvent.click(button)).toBe(false)
+    expect(button.textContent).toBe("n 0")
+    fireEvent.blur(button)
+    expect(button.disabled).toBe(true)
+    expect(button.hasAttribute("aria-disabled")).toBe(false)
+  })
+})
+
 describe("badgeVariants", () => {
   it("covers default, soft, gold and outline", () => {
     expect(badgeVariants({ variant: "default" })).toContain("bg-rp-live")

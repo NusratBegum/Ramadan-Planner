@@ -3,6 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
+import { FocusSafeButton } from "@/components/ui/focus-safe-button"
 
 const soft = "bg-rp-accent-tint text-rp-accent hover:bg-rp-accent-tint/70"
 const quiet =
@@ -57,7 +58,7 @@ function Button({
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
   }) {
-  const Comp = asChild ? Slot.Root : "button"
+  const Comp = asChild ? Slot.Root : FocusSafeButton
 
   return (
     <Comp

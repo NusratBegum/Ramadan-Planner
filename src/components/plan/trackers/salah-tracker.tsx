@@ -5,6 +5,7 @@ import { useTranslations } from "@/i18n/use-intl";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { PAUSE_EVENT, PAUSE_KEY, parsePause, togglePause, writePause } from "@/lib/pause";
+import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { cn } from "@/lib/utils";
 import { useGuestData } from "@/hooks/use-guest-data";
 import { useLocalDayKey, useLocalTodayISO } from "@/hooks/use-local-day";
@@ -99,7 +100,7 @@ export function SalahTracker({ day }: { day: number }) {
               {PRAYERS.map((prayer) => {
                 const isDone = completed[prayer];
                 return (
-                  <button
+                  <FocusSafeButton
                     key={prayer}
                     type="button"
                     aria-pressed={Boolean(isDone)}
@@ -137,7 +138,7 @@ export function SalahTracker({ day }: { day: number }) {
                       )}
                     </div>
                     <span className="text-[min(0.8125rem,4.1vw)] leading-[1.4] font-medium">{t(prayer)}</span>
-                  </button>
+                  </FocusSafeButton>
                 );
               })}
             </div>

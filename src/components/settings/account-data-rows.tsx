@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useClerk } from "@clerk/tanstack-react-start";
 import { Download, Trash2 } from "lucide-react";
 import { useTranslations } from "@/i18n/use-intl";
+import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,10 +66,10 @@ export function AccountDataRows() {
     <>
       <ul className="overflow-hidden rounded-rp-md bg-rp-surface">
         <li className={DIVIDER}>
-          <button type="button" onClick={exportData} disabled={isPending} className={ROW} data-testid="export-data">
+          <FocusSafeButton type="button" onClick={exportData} disabled={isPending} className={ROW} data-testid="export-data">
             <Download size={24} strokeWidth={LUCIDE_STROKE} aria-hidden className="shrink-0 text-rp-icon" />
             <span className="min-w-0 flex-1 text-start">{t("exportData")}</span>
-          </button>
+          </FocusSafeButton>
         </li>
         <li className={DIVIDER}>
           <button

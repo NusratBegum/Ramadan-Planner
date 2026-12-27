@@ -70,6 +70,8 @@
 }
 
 @custom-variant dark (&:is(.dark *));
+/* A button disabled while it has focus is aria-disabled (FocusSafeButton) and looks the same. */
+@custom-variant disabled (&:is(:disabled, [aria-disabled="true"]));
 
 @theme {
   /* HIG size classes: medium starts at 431px, regular (sidebar, toolbar) at 835px. */

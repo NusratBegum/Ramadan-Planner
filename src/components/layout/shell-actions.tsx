@@ -5,6 +5,7 @@ import { useRouter } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { LoginIcon, UserAddIcon } from "@/components/icons/islamic-icons";
 import { Show } from "@clerk/tanstack-react-start";
+import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { switchLocaleAction } from "@/actions/locale";
 import { Link } from "@/components/shared/link";
@@ -54,7 +55,7 @@ export function LanguageSegmented({ className }: { className?: string }) {
       {options.map((o) => {
         const selected = locale.startsWith(o.value);
         return (
-          <button
+          <FocusSafeButton
             key={o.value}
             type="button"
             role="radio"
@@ -70,7 +71,7 @@ export function LanguageSegmented({ className }: { className?: string }) {
             )}
           >
             {o.label}
-          </button>
+          </FocusSafeButton>
         );
       })}
     </div>
