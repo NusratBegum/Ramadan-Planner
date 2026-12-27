@@ -26,7 +26,7 @@ import { PAUSE_EVENT, PAUSE_KEY, parsePause, pausedDates, setPausedDate, writePa
 import { lastReadHref } from "@/lib/quran-last-read";
 import { GUEST_HISTORY_DAYS } from "@/lib/local-history";
 import { dateOfRoza, daysBetween, recapOpen, type RamadanMonth, type RamadanSeason } from "@/lib/ramadan-month";
-import { moonToday } from "@/lib/moon";
+import { moonToday, type MoonMonth } from "@/lib/moon";
 import { cn } from "@/lib/utils";
 import { DayGrid } from "./day-grid";
 import { DaySheet, type AmalGroup } from "./day-sheet";
@@ -84,7 +84,7 @@ export function MyRamadanPage() {
           <Skeleton className="h-[420px] rounded-rp-lg" />
         </div>
       ) : season.phase === "before" ? (
-        <BeforeRamadan season={season} last={season.previous} confirmed={moon?.startConfirmed ?? false} />
+        <BeforeRamadan season={season} last={season.previous} moon={moon} />
       ) : (
         <MonthView season={season} />
       )}
@@ -356,7 +356,7 @@ function PrepLink({ href, icon: Icon, title, children }: { href: string; icon: N
   );
 }
 
-function BeforeRamadan({ season, last, confirmed }: { season: RamadanSeason; last: RamadanMonth; confirmed: boolean }) {
+function BeforeRamadan({ season, last, moon }: { season: RamadanSeason; last: RamadanMonth; moon: MoonMonth | undefined }) {
   const t = useTranslations("progress");
   const locale = useLocale() as Locale;
   const n = (v: number) => digits(v, locale);
@@ -365,13 +365,14 @@ function BeforeRamadan({ season, last, confirmed }: { season: RamadanSeason; las
   const { khatam } = useDeviceMarks(todayISO);
   // What the khatam card will ask for on the first day.
   const first = khatamPlan(khatam, 1, season.month.startISO);
-  const left = season.daysLeft ?? 0;
+  // No countdown in the last days while the day itself waits for the moon.
+  const left = moon && moonToday(moon, todayISO).wait ? 0 : (season.daysLeft ?? 0);
 
   return (
     <>
       <section className="rounded-rp-lg bg-rp-surface p-6 shadow-rp-soft" data-testid="days-left">
         <h2 className="rp-h1 text-rp-ink">{left > 0 ? t("startsIn", { n: n(left), count: left }) : t("startsToday")}</h2>
-        <p className="rp-small mt-2 text-rp-muted">{t(confirmed ? "startDateConfirmed" : "startDate", { date: formatDayMonth(season.month.startISO, locale) })}</p>
+        <p className="rp-small mt-2 text-rp-muted">{t(moon?.startConfirmed ? "startDateConfirmed" : "startDate", { date: formatDayMonth(season.month.startISO, locale) })}</p>
         <p className="rp-row mt-4 text-rp-ink">{t("beforeBody")}</p>
       </section>
       <section aria-labelledby="prep" className="flex flex-col gap-3">
