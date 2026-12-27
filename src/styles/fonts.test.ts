@@ -19,10 +19,22 @@ describe("font stack", () => {
   it("self-hosts Anek Bangla's Bengali subset only (one variable file), with swap", () => {
     const faces = [...css.matchAll(/@font-face \{([^}]+)\}/g)].map((m) => m[1]).filter((f) => f.includes("Anek Bangla"));
     expect(faces).toHaveLength(1);
-    expect(faces[0]).toContain("anek-bangla-bengali-wght-normal.woff2");
+    expect(faces[0]).toContain('url("./fonts/anek-bangla-bengali-400-700.woff2")');
+    expect(faces[0]).toContain("font-weight: 400 700");
     expect(faces[0]).toContain("font-display: swap");
     expect(faces[0]).toMatch(/unicode-range: U\+0951-0952/);
-    expect(fs.readFileSync(path.join(ROOT, "src/routes/__root.tsx"), "utf8")).toContain("anek-bangla-bengali-wght-normal.woff2?url");
+    expect(fs.readFileSync(path.join(ROOT, "src/routes/__root.tsx"), "utf8")).toContain("anek-bangla-bengali-400-700.woff2?url");
+  });
+
+  // The file is made by scripts/build-bengali-font.py, which checks its shaping against the original.
+  it("ships a Bengali file smaller than the original's 156 KB, with its licence beside it", () => {
+    expect(fs.statSync(path.join(ROOT, "src/styles/fonts/anek-bangla-bengali-400-700.woff2")).size).toBeLessThan(140_000);
+    expect(fs.readFileSync(path.join(ROOT, "src/styles/fonts/OFL.txt"), "utf8")).toContain("SIL Open Font License, Version 1.1");
+  });
+
+  it("asks for no weight outside the file's range", () => {
+    const files = fs.globSync("src/**/*.{ts,tsx,css}", { cwd: ROOT }).filter((f) => !/\.test\./.test(f));
+    for (const f of files) expect(fs.readFileSync(path.join(ROOT, f), "utf8"), f).not.toMatch(/\bfont-(thin|extralight|light|extrabold|black)\b/);
   });
 
   it("defines the type tokens per locale: Anek Bangla (bn, every size), Figtree (en)", () => {

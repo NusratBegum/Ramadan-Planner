@@ -5,8 +5,8 @@ import { Analytics } from "@vercel/analytics/react";
 import appCss from "@/styles/globals.css?url";
 // The one font worth preloading per locale: the display/UI face every screen paints first (titles, rows, times).
 // Same file the stylesheet's @font-face points at, so Vite emits it once. Bengali: Anek Bangla variable, bengali
-// subset (every weight in one file).
-import uiFontBn from "@fontsource-variable/anek-bangla/files/anek-bangla-bengali-wght-normal.woff2?url";
+// subset, weights 400-700 (scripts/build-bengali-font.py).
+import uiFontBn from "@/styles/fonts/anek-bangla-bengali-400-700.woff2?url";
 // English pages: Figtree variable, latin subset.
 import uiFontLatin from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url";
 import { getLocaleAndMessages } from "@/i18n/load";
