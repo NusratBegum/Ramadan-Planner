@@ -10,7 +10,7 @@ content; few help someone get through the month. Free core, no ads, no login wal
 
 | Date | What |
 | --- | --- |
-| 23-24 Jan 2027 | Shab-e-Barat: when people start preparing. **Public launch on 23 January** |
+| 23-24 Jan 2027 | Shab-e-Barat: when people start preparing |
 | 8 Feb | Moon sighting evening; most installs come from now to day 5 |
 | 9 Feb | 1 Ramadan in Bangladesh (most likely) |
 | 28 Feb to 8 Mar | Odd nights of the last ten |
@@ -55,7 +55,9 @@ phone, tablet and desktop, light and dark, bn and en; live site checked.
 - Backups: the database is on Supabase's free plan. **Founder decision** before real users arrive.
 - Load test. **Done 26 December** on one local server: 145 requests a second, none failed, memory steady.
 
-### 3. Ramadan-ready: 17 January
+Founder's decision, 27 December: not 17 January, everything the team can do is finished by **1-2 January**.
+
+### 3. Ramadan-ready: 29 December
 
 - "Waiting for the moon" state for 7-8 February, and a start date we can change without a new release.
 - Eid preparation and fitra (only with the official published rate).
@@ -63,9 +65,9 @@ phone, tablet and desktop, light and dark, bn and en; live site checked.
 - Lighter Bengali font, sign-in code loaded only when needed, stricter script policy (per-request nonce).
 - Consistent icon set; search and share pages for "sehri iftar time" by district.
 
-### Beta 18-22 January, public launch 23 January
+### Beta 30 December to 1 January, web launch 2 January
 
-20 to 30 real people use it for five days; fix what they hit. From 1 February only fixes ship.
+10 to 30 real people use it for three days; fix what they hit. Then watch real use through January. From 1 February only fixes ship.
 
 ### During and after Ramadan
 
@@ -76,9 +78,9 @@ Daily check of errors and reminders. Recap at Eid. Then watch, TV and Vision app
 | Platform | Plan | Needs |
 | --- | --- | --- |
 | Install from the browser (all devices) | Works now; polish in release 1 | |
-| Android | Closed test starts by **5 January**: 14 days with 12 testers, then Google's review | Play Console, 12 testers |
-| iPhone, iPad | TestFlight by 10 January, submit by 17 January | Apple Developer account, the Mac |
-| Mac, Windows | Installers by 17 January | The Mac; signing certificates |
+| Android | Bundle ready 27 December. Closed test starts the day the account and testers exist: 14 days with 12 testers, then Google's review | Play Console, 12 testers |
+| iPhone, iPad | TestFlight and submission within days of the account and the Mac; Apple's review sets the rest | Apple Developer account, the Mac |
+| Mac, Windows | Unsigned installers ready 27 December | The Mac; signing certificates |
 | Claude, ChatGPT | `/mcp` server is live; submit to the directories after release 2 | Founder's accounts |
 
 ## Only the founder can do these
@@ -86,11 +88,11 @@ Daily check of errors and reminders. Recap at Eid. Then watch, TV and Vision app
 | By | What | Without it |
 | --- | --- | --- |
 | 27 Dec | Copy the full `sk_live` key from Clerk into Vercel (Production) | Nobody can sign in |
-| 30 Dec | Find a scholar for 30 texts, three duas and the Quran dua selection (#33, #34) | Daily texts stay hidden |
-| 2 Jan | Google sign-in credentials (Facebook and Apple can follow) | Email sign-in only |
-| 5 Jan | Play Console and 12 testers | Android misses Ramadan |
-| 8 Jan | Apple Developer account | iPhone app misses Ramadan |
-| 10 Jan | Stripe live, or launch without donations | Donations stay off |
+| 29 Dec | Find a scholar for 30 texts, three duas and the Quran dua selection (#33, #34) | Daily texts stay hidden |
+| 29 Dec | Google sign-in credentials (Facebook and Apple can follow) | Email sign-in only |
+| 29 Dec | Play Console and 12 testers | Android misses Ramadan |
+| 29 Dec | Apple Developer account, the Mac connected | iPhone app misses Ramadan |
+| 1 Jan | Stripe live, or launch without donations | Donations stay off |
 
 ## Biggest risks
 
