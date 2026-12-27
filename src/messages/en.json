@@ -845,7 +845,10 @@
         "districtsMetaDescription": "The Ramadan {year} sehri and iftar timetable for each of the 64 districts of Bangladesh. Choose your district to see, print or share all 30 days.",
         "districtsBody": "Choose a district to see, print or share its full Ramadan timetable.",
         "division": "{name} division",
-        "useDistrict": "Use {district} in the app"
+        "useDistrict": "Use {district} in the app",
+        "districtSearch": "Type a district name",
+        "districtFound": "{count, plural, one {# district} other {# districts}} found",
+        "districtNone": "No district by that name. Check the spelling and try again."
     },
     "guestImport": {
         "title": "Add this device's records to your account?",

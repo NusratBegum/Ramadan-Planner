@@ -34,11 +34,13 @@ type PageHeadOptions = {
   description?: string;
   /** Path for canonical/og:url (public, indexable pages only). */
   canonicalPath?: string;
+  /** The page's own 1200x630 share picture (a path under public/) and its text; the app's picture otherwise. */
+  image?: { path: string; alt: string };
   scripts?: { type: string; children: string }[];
 };
 
 /** Tags a public page sets. Child tags override the root's title/description/og:* (same key). */
-export function pageHead({ matches, title, fullTitle: exactTitle, description, canonicalPath, scripts }: PageHeadOptions) {
+export function pageHead({ matches, title, fullTitle: exactTitle, description, canonicalPath, image, scripts }: PageHeadOptions) {
   const root = rootData(matches);
   const appName = msg(root, "common", "appName", "Ramadan Planner");
   const fullTitle = exactTitle ?? (title ? `${title} — ${appName}` : msg(root, "common", "metaTitle", appName));
@@ -60,9 +62,10 @@ export function pageHead({ matches, title, fullTitle: exactTitle, description, c
     { name: "twitter:card", content: "summary_large_image" },
   ];
   if (siteUrl) {
-    meta.push({ property: "og:image", content: `${siteUrl}${OG_IMAGE_PATH}` });
+    meta.push({ property: "og:image", content: `${siteUrl}${image?.path ?? OG_IMAGE_PATH}` });
     meta.push({ property: "og:image:width", content: "1200" });
     meta.push({ property: "og:image:height", content: "630" });
+    if (image) meta.push({ property: "og:image:alt", content: image.alt });
   }
   if (url) meta.push({ property: "og:url", content: url });
   return {

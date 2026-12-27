@@ -12,6 +12,32 @@ test.describe("district timetables", () => {
     expect(appErrors()).toEqual([]);
   });
 
+  test("a district is found by its Bengali, English or older name", async ({ page }) => {
+    await page.goto("/sehri-iftar", { waitUntil: "networkidle" });
+    const search = page.getByRole("searchbox", { name: "জেলার নাম লিখুন" });
+    const links = page.locator('main a[href^="/sehri-iftar/"]');
+    for (const [typed, id] of [["সিলে", "sylhet"], ["sylh", "sylhet"], ["Comilla", "cumilla"]]) {
+      await search.fill(typed);
+      await expect(links).toHaveCount(1);
+      await expect(links).toHaveAttribute("href", `/sehri-iftar/${id}`);
+    }
+    await search.fill("atlantis");
+    await expect(links).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "এই নামে কোনো জেলা নেই" })).toBeVisible();
+    await search.fill("");
+    await expect(links).toHaveCount(64);
+  });
+
+  test("a shared district link has its own title, description and picture", async ({ request }) => {
+    const html = await (await request.get("/sehri-iftar/sylhet")).text();
+    const tag = (p: string) => new RegExp(`<meta[^>]*property="${p}"[^>]*content="([^"]*)"`).exec(html)?.[1] ?? "";
+    expect(tag("og:title")).toContain("সিলেট");
+    expect(tag("og:description")).toContain("সিলেট");
+    expect(new URL(tag("og:image")).pathname).toBe("/og/sylhet.jpg");
+    const picture = await request.get("/og/sylhet.jpg");
+    expect(picture.headers()["content-type"]).toBe("image/jpeg");
+  });
+
   test("the server's HTML has the official times and structured data", async ({ request }) => {
     const html = await (await request.get("/sehri-iftar/sylhet")).text();
     expect(html).toContain("৫:১১");

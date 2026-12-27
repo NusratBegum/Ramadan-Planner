@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Share picture of a district timetable, 1200x630 -> public/og/<id>.jpg via scripts/generate-brand-assets.mjs districts,
+       which fills in the two names. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B4F48"/>
+      <stop offset="1" stop-color="#0E7C6B"/>
+    </linearGradient>
+    <pattern id="girih" width="40" height="40" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#fff" stroke-width="1">
+        <rect x="10" y="10" width="20" height="20"/>
+        <rect x="10" y="10" width="20" height="20" transform="rotate(45 20 20)"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <rect width="1200" height="630" fill="url(#girih)" opacity="0.07"/>
+  <path d="M800 630V330C800 220 868 150 960 106c92 44 160 114 160 224v300" fill="none" stroke="#fff" stroke-opacity="0.2" stroke-width="3" stroke-linecap="round"/>
+  <path d="M836 630V336C836 248 892 190 960 156c68 34 124 92 124 180v294" fill="none" stroke="#fff" stroke-opacity="0.1" stroke-width="3" stroke-linecap="round"/>
+  <g transform="translate(801.151 157.561) scale(3.30935)" fill="none"><circle cx="48" cy="15" r="4" stroke="#E9C46A" stroke-width="3"/><path d="M36 30L48 20L60 30H36Z" fill="#E9C46A"/><path d="M36 32H60L65 50L60 70H36L31 50L36 32Z" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/><ellipse cx="48" cy="52" rx="5.5" ry="9" fill="#E9C46A"/><rect x="37" y="73" width="22" height="6" rx="3" fill="#E9C46A"/></g>
+
+  <g fill="#fff">
+    <rect x="80" y="84" width="56" height="56" rx="14" fill="#fff" fill-opacity="0.14"/>
+    <text x="156" y="124" font-family="RP Sans" font-weight="600" font-size="30" fill-opacity="0.92">রমজান প্ল্যানার</text>
+    <text x="80" y="290" font-family="RP Display" font-weight="600" font-size="104">{bn}</text>
+    <text x="80" y="352" font-family="RP Sans" font-size="36" fill-opacity="0.85">{en}</text>
+    <text x="80" y="440" font-family="RP Sans" font-weight="600" font-size="42">সেহরি ও ইফতারের সময়সূচি</text>
+    <text x="80" y="496" font-family="RP Sans" font-size="30" fill-opacity="0.9">Sehri and iftar timetable</text>
+    <text x="80" y="560" font-family="RP Sans" font-weight="600" font-size="28" fill="#E0C27A">রমজান ১৪৪৮ · ২০২৭</text>
+  </g>
+  <!-- Lantern mark (Figma brand file, node 44:359) -->
+  <g transform="translate(85.899 91.626) scale(0.46043)" fill="none"><circle cx="48" cy="15" r="4" stroke="#E9C46A" stroke-width="3"/><path d="M36 30L48 20L60 30H36Z" fill="#E9C46A"/><path d="M36 32H60L65 50L60 70H36L31 50L36 32Z" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/><ellipse cx="48" cy="52" rx="5.5" ry="9" fill="#E9C46A"/><rect x="37" y="73" width="22" height="6" rx="3" fill="#E9C46A"/></g>
+</svg>
