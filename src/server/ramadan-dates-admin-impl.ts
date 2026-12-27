@@ -9,7 +9,7 @@ import {
   type RamadanDatesResult,
 } from "@/actions/ramadan-dates-admin-schemas";
 import { getHijriOffsetForLocation } from "@/lib/hijri-offsets";
-import { MOON_COUNTRY, civilHijri, ramadanOf, type MoonDecision } from "@/lib/moon";
+import { MOON_COUNTRY, calendarHijri, ramadanOf, type MoonDecision } from "@/lib/moon";
 import { todayISOInZone } from "@/lib/prayer-phase";
 import { prisma } from "@/lib/prisma";
 import { BD_TIME_ZONE } from "@/lib/user-location";
@@ -20,7 +20,7 @@ import { forgetMoonDecisions } from "@/server/moon-decisions";
 function calculated(): Omit<RamadanDatesDTO, "decision"> {
   const todayISO = todayISOInZone(new Date(), BD_TIME_ZONE);
   const offset = getHijriOffsetForLocation(MOON_COUNTRY);
-  const { year } = civilHijri(todayISO, offset);
+  const { year } = calendarHijri(todayISO, offset);
   return { year, todayISO, calculatedISO: ramadanOf(year, offset, []).startISO };
 }
 

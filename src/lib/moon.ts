@@ -1,5 +1,5 @@
 // The moon decides when Ramadan starts and ends. Until the founder confirms a sighting (/admin/ramadan), the app counts
-// with the civil Hijri calendar and says that the dates are expected; a stored decision then moves every roza at once.
+// with the Umm al-Qura calendar (the one the committees' dates stay closest to) and says that the dates are expected; a stored decision then moves every roza at once.
 // Pure: the server reads the decisions (src/lib/moon-decisions.ts) and sends them along with the Ramadan status.
 import { shiftISO } from "@/lib/local-day";
 
@@ -31,7 +31,7 @@ const DAY_MS = 86_400_000;
 export const daysBetween = (fromISO: string, toISO: string): number =>
   Math.round((Date.parse(`${toISO}T00:00:00Z`) - Date.parse(`${fromISO}T00:00:00Z`)) / DAY_MS);
 
-const CIVIL_HIJRI = new Intl.DateTimeFormat("en-u-ca-islamic-civil-nu-latn", {
+const UMALQURA = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", {
   timeZone: "UTC",
   day: "numeric",
   month: "numeric",
@@ -44,9 +44,9 @@ export interface HijriDay {
   year: number;
 }
 
-/** The civil Hijri date of a calendar date, moved by `shift` days. */
-export function civilHijri(dateISO: string, shift: number): HijriDay {
-  const parts = CIVIL_HIJRI.formatToParts(Date.parse(`${dateISO}T12:00:00Z`) + shift * DAY_MS);
+/** The Umm al-Qura date of a calendar date, moved by `shift` days. */
+export function calendarHijri(dateISO: string, shift: number): HijriDay {
+  const parts = UMALQURA.formatToParts(Date.parse(`${dateISO}T12:00:00Z`) + shift * DAY_MS);
   const value = (type: string) => Number.parseInt(parts.find((p) => p.type === type)?.value ?? "", 10);
   return { day: value("day"), month: value("month"), year: value("year") };
 }
@@ -55,41 +55,50 @@ export function civilHijri(dateISO: string, shift: number): HijriDay {
 export const shiftDecisions = (decisions: readonly MoonDecision[], adjust: number): MoonDecision[] =>
   decisions.map((d) => ({ ...d, startISO: shiftISO(d.startISO, -adjust) }));
 
-/** Ramadan of a Hijri year: as decided, else the civil calendar's (always 30 days) moved by the place's offset. */
+/** Ramadan of a Hijri year on the calendar, moved by the place's offset: 29 or 30 days. */
+function calendarRamadan(year: number, adjustment: number): { startISO: string; days: number } {
+  // 1 Ramadan 1448 is 8 February 2027 on the calendar; a Hijri year has 354.367 days on average.
+  let startISO = shiftISO("2027-02-08", Math.round((year - 1448) * 354.367) - 5 - adjustment);
+  while (calendarHijri(startISO, adjustment).month !== 9) startISO = shiftISO(startISO, 1);
+  startISO = shiftISO(startISO, 1 - calendarHijri(startISO, adjustment).day);
+  return { startISO, days: calendarHijri(shiftISO(startISO, 29), adjustment).month === 9 ? 30 : 29 };
+}
+
+/** Ramadan of a Hijri year: as decided, else from the calendar's first day. Only a sighting ends it before its 30th day. */
 export function ramadanOf(year: number, adjustment: number, decisions: readonly MoonDecision[]): { startISO: string; days: number } {
   const decided = decisions.find((d) => d.year === year);
   if (decided) return { startISO: decided.startISO, days: decided.days ?? 30 };
-  // 1 Ramadan 1448 is 8 February 2027 on the civil calendar; a Hijri year has 354.367 days on average.
-  let startISO = shiftISO("2027-02-08", Math.round((year - 1448) * 354.367) - 3 - adjustment);
-  while (civilHijri(startISO, adjustment).month !== 9) startISO = shiftISO(startISO, 1);
-  return { startISO, days: 30 };
+  return { startISO: calendarRamadan(year, adjustment).startISO, days: 30 };
 }
 
 /** The Ramadan being fasted, else the next one. */
 export function currentRamadan(dateISO: string, adjustment: number, decisions: readonly MoonDecision[]): { year: number; startISO: string; days: number } {
-  let { year } = civilHijri(dateISO, adjustment);
+  let { year } = calendarHijri(dateISO, adjustment);
   if (daysBetween(ramadanOf(year, adjustment, decisions).startISO, dateISO) >= ramadanOf(year, adjustment, decisions).days) year += 1;
   return { year, ...ramadanOf(year, adjustment, decisions) };
 }
 
-/** The Hijri date: the civil calendar moved by `adjustment`, following that year's decision from Sha'ban on. */
+/** The Hijri date: the calendar moved by `adjustment`, following that year's Ramadan (decided or not) from Sha'ban on. */
 export function hijriOn(dateISO: string, adjustment: number, decisions: readonly MoonDecision[]): HijriDay {
-  const civil = civilHijri(dateISO, adjustment);
-  if (!decisions.some((d) => d.year === civil.year)) return civil;
-  const { startISO, days } = ramadanOf(civil.year, adjustment, decisions);
+  const onCalendar = calendarHijri(dateISO, adjustment);
+  const { year } = onCalendar;
+  const { startISO, days } = ramadanOf(year, adjustment, decisions);
   const roza = daysBetween(startISO, dateISO) + 1;
-  if (roza >= 1 && roza <= days) return { day: roza, month: 9, year: civil.year };
-  const calendar = ramadanOf(civil.year, adjustment, []);
+  if (roza >= 1 && roza <= days) return { day: roza, month: 9, year };
+  const calendar = calendarRamadan(year, adjustment);
   // The months after count from the day Eid fell on.
-  if (roza > days) return civilHijri(dateISO, adjustment + daysBetween(shiftISO(startISO, days), shiftISO(calendar.startISO, 30)));
-  // Before a later start, the calendar's roza 1 is a 30th of Sha'ban; before an earlier one, Sha'ban ends on its 29th.
-  if (civil.month === 9) return { day: 30, month: 8, year: civil.year };
-  return roza > -29 ? civilHijri(dateISO, adjustment + Math.max(0, daysBetween(startISO, calendar.startISO))) : civil;
+  if (roza > days) return calendarHijri(dateISO, adjustment + daysBetween(shiftISO(startISO, days), shiftISO(calendar.startISO, calendar.days)));
+  // Sha'ban ends the day before roza 1: a later start gives it a 30th day, an earlier one takes it away.
+  const calendarShaban = calendarHijri(shiftISO(calendar.startISO, -1), adjustment).day;
+  const shaban = Math.min(30, Math.max(29, calendarShaban + daysBetween(calendar.startISO, startISO)));
+  if (roza > -shaban) return { day: shaban + roza, month: 8, year };
+  // shortcut: a start that needs a 31-day Sha'ban repeats Rajab's last day once; follow the earlier months' sightings if that ever shows.
+  return onCalendar.month >= 8 ? calendarHijri(shiftISO(calendar.startISO, -calendarShaban - 1), adjustment) : onCalendar;
 }
 
 /** The Ramadan of `dateISO`'s year from a month before it until its Eid days, else undefined. */
 export function moonMonth(dateISO: string, adjustment: number, decisions: readonly MoonDecision[]): MoonMonth | undefined {
-  const { year } = civilHijri(dateISO, adjustment);
+  const { year } = calendarHijri(dateISO, adjustment);
   const month = ramadanOf(year, adjustment, decisions);
   const roza = daysBetween(month.startISO, dateISO) + 1;
   if (roza < -30 || roza > month.days + 3) return undefined;
