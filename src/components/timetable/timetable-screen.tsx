@@ -11,8 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ShareIcon } from "@/components/icons/islamic-icons";
-import { Printer } from "lucide-react";
+import { PrintIcon, ShareIcon } from "@/components/icons/islamic-icons";
 import { oddNightStartingAfter } from "@/lib/ramadan-nights";
 import { todayISOInZone } from "@/lib/prayer-phase";
 import { BD_TIME_ZONE, locationFromDistrict, readStoredLocation, subscribeStoredLocation, writeStoredLocation } from "@/lib/user-location";
@@ -257,7 +256,7 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
                 {t("share")}
               </Button>
               <Button variant="outline" onClick={() => window.print()}>
-                <Printer aria-hidden="true" />
+                <PrintIcon />
                 {t("print")}
               </Button>
             </div>

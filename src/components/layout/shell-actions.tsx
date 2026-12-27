@@ -2,8 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { Bell } from "lucide-react";
-import { LoginIcon, UserAddIcon } from "@/components/icons/islamic-icons";
+import { BellIcon, LoginIcon, UserAddIcon } from "@/components/icons/islamic-icons";
 import { Show } from "@clerk/tanstack-react-start";
 import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { useLocale, useTranslations } from "@/i18n/use-intl";
@@ -11,7 +10,6 @@ import { switchLocaleAction } from "@/actions/locale";
 import { Link } from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { LUCIDE_STROKE } from "./nav-items";
 
 /** Toggles bn/en and re-runs the root loader so the new locale's messages render. */
 export function useLocaleSwitch() {
@@ -78,12 +76,12 @@ export function LanguageSegmented({ className }: { className?: string }) {
   );
 }
 
-/** The bell: Reminders (44 hit, lucide bell). */
+/** The bell: Reminders (44 hit, the sidebar's bell). */
 export function RemindersButton({ className }: { className?: string }) {
   const tNav = useTranslations("nav");
   return (
     <Link href="/reminders" aria-label={tNav("reminders")} className={cn(roundButtonClass, className)}>
-      <Bell size={24} strokeWidth={LUCIDE_STROKE} aria-hidden />
+      <BellIcon size={24} />
     </Link>
   );
 }
