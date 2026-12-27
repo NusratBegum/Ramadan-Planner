@@ -3,6 +3,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { nitro } from "nitro/vite";
+import { FEATURES } from "./src/config/features";
 import { securityHeaders } from "./src/config/security-headers";
 
 // Public keys the client bundle reads from import.meta.env.VITE_*. Deployments that still only define the
@@ -24,7 +25,8 @@ function isNodeServerBuild(env: Record<string, string | undefined>): boolean {
 // without it the build is a Node server in .output/.
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
-  const define: Record<string, string> = {};
+  // A compile-time constant, so the texts waiting for a scholar's approval are not even in the browser files (_app.duas.tsx).
+  const define: Record<string, string> = { "import.meta.env.QURAN_DUAS": JSON.stringify(FEATURES.quranDuas) };
   for (const [target, legacy] of Object.entries(PUBLIC_FALLBACKS)) {
     if (!env[target] && env[legacy]) define[`import.meta.env.${target}`] = JSON.stringify(env[legacy]);
   }
