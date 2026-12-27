@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { cn } from "@/lib/utils";
 
 /** HIG switch (51×31 track, 27 thumb) on a 44px-high hit area; `role="switch"` with `aria-checked`. */
@@ -11,7 +12,7 @@ export function Switch({
   ...props
 }: Omit<ComponentProps<"button">, "onChange" | "role"> & { checked: boolean; onCheckedChange: (checked: boolean) => void }) {
   return (
-    <button
+    <FocusSafeButton
       type="button"
       role="switch"
       aria-checked={checked}
@@ -36,6 +37,6 @@ export function Switch({
           )}
         />
       </span>
-    </button>
+    </FocusSafeButton>
   );
 }

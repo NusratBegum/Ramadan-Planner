@@ -6,6 +6,9 @@
 //   public/icons/apple-touch-icon.png (apple-touch-icon.svg)
 //   public/favicon.ico (16 from favicon-16.svg, 32/48 from favicon.svg) and public/favicon.svg
 //   public/og.jpg 1200x630 (og.svg, with the self-hosted Anek Bangla files from @fontsource-variable)
+//   public/og/<district>.jpg 1200x630 (og-district.svg), only with the argument "districts":
+//     PWCHROME=/usr/bin/google-chrome node scripts/generate-brand-assets.mjs districts
+//     (each year: the year is written in og-district.svg)
 // Needs the `playwright` package and a Chrome:
 //   PWCHROME=/usr/bin/google-chrome node scripts/generate-brand-assets.mjs
 // After changing the icons, bump CACHE_VERSION in public/sw.js (the icons are precached); after changing og.jpg,
@@ -16,6 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
+import { DISTRICTS } from "../src/lib/districts.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "scripts", "brand");
@@ -40,7 +44,7 @@ const FONT_CSS = [
 
 const browser = await chromium.launch({ executablePath: process.env.PWCHROME, args: ["--no-sandbox"] });
 
-async function render(svg, width, height, { transparent = false, jpeg = false } = {}) {
+async function render(svg, width, height, { transparent = false, jpeg = 0 } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   try {
     const sized = svg.replace("<svg ", `<svg width="${width}" height="${height}" `);
@@ -51,7 +55,7 @@ async function render(svg, width, height, { transparent = false, jpeg = false } 
       await Promise.all(["RP Display", "RP Sans"].flatMap((f) => [`400 20px "${f}"`, `600 20px "${f}"`]).map((s) => document.fonts.load(s, "অআ Aa")));
       await document.fonts.ready;
     });
-    return await page.screenshot(jpeg ? { type: "jpeg", quality: 86 } : { omitBackground: transparent, type: "png" });
+    return await page.screenshot(jpeg ? { type: "jpeg", quality: jpeg } : { omitBackground: transparent, type: "png" });
   } finally {
     await page.close();
   }
@@ -84,7 +88,15 @@ function ico(pngs) {
   return Buffer.concat([header, ...pngs.map((p) => p.data)]);
 }
 
-try {
+async function districtPictures() {
+  const svg = read("og-district.svg");
+  fs.mkdirSync(path.join(PUBLIC, "og"), { recursive: true });
+  for (const d of DISTRICTS) {
+    write(`og/${d.id}.jpg`, await render(svg.replace("{bn}", d.bn).replace("{en}", d.en), 1200, 630, { jpeg: 70 }));
+  }
+}
+
+async function brandAssets() {
   const icon = read("icon.svg");
   const maskable = read("icon-maskable.svg");
   write("icons/icon-192.png", await render(icon, 192, 192, { transparent: true }));
@@ -97,7 +109,11 @@ try {
   write("favicon.ico", ico(favicons));
   write("favicon.svg", Buffer.from(favicon));
   // JPEG: the PNG was 521 KB, and WhatsApp/Messenger drop link-preview images much over ~300 KB.
-  write("og.jpg", await render(read("og.svg"), 1200, 630, { jpeg: true }));
+  write("og.jpg", await render(read("og.svg"), 1200, 630, { jpeg: 86 }));
+}
+
+try {
+  await (process.argv[2] === "districts" ? districtPictures() : brandAssets());
 } finally {
   await browser.close();
 }

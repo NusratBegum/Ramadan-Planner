@@ -125,6 +125,15 @@ export function localDay(
   };
 }
 
+/** A Hijri date as the timings answers carry it (AlAdhan's month names). */
+export const hijriDateOf = (hijri: { day: string; month: number; year: string }): TimingData["hijriDate"] => ({
+  day: hijri.day,
+  month: HIJRI_MONTHS_EN[hijri.month] ?? "",
+  year: hijri.year,
+  monthAr: HIJRI_MONTHS_AR[hijri.month] ?? "",
+  monthBn: HIJRI_MONTHS_BN[hijri.month] ?? HIJRI_MONTHS_EN[hijri.month] ?? "",
+});
+
 /** A full TimingData from local calculation (source "local"), the shape /api/timings returns. */
 export function localTimingData(
   latitude: number,
@@ -140,13 +149,7 @@ export function localTimingData(
   const hijri = hijriFor(new Date(Date.UTC(y, m - 1, d, 12)), timezone, hijriOffsetDays);
   return {
     prayerTimes: day,
-    hijriDate: {
-      day: hijri.day,
-      month: HIJRI_MONTHS_EN[hijri.month] ?? "",
-      year: hijri.year,
-      monthAr: HIJRI_MONTHS_AR[hijri.month] ?? "",
-      monthBn: HIJRI_MONTHS_BN[hijri.month] ?? HIJRI_MONTHS_EN[hijri.month] ?? "",
-    },
+    hijriDate: hijriDateOf(hijri),
     gregorianDate: date,
     timezone,
     location: locationLabel,

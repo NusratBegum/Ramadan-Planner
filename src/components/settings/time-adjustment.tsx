@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { LUCIDE_STROKE } from "@/components/layout/nav-items";
 import { LocationSheet } from "@/components/onboarding/location-sheet";
 import { formatClock, type Locale } from "@/components/timetable/timetable-logic";
+import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useClockFormat } from "@/hooks/use-clock-format";
@@ -91,14 +92,14 @@ function TimeAdjustmentSheet({ stored }: { stored: StoredLocation }) {
       <div className="sticky top-0 z-10 flex flex-col items-center bg-rp-elevated px-4 pt-2 pb-2">
         <span aria-hidden="true" className="h-[5px] w-9 rounded-full bg-rp-input regular:hidden" />
         <div className="flex w-full items-center">
-          <button
+          <FocusSafeButton
             type="button"
             onClick={() => save({})}
             disabled={!stored.adjust}
             className="rp-row flex h-11 min-w-16 items-center text-rp-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus disabled:text-rp-muted"
           >
             {t("reset")}
-          </button>
+          </FocusSafeButton>
           <SheetTitle className="rp-headline flex-1 text-center text-rp-ink">{t("title")}</SheetTitle>
           <SheetPrimitive.Close className="rp-headline flex h-11 min-w-16 items-center justify-end text-rp-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus">
             {tCommon("done")}

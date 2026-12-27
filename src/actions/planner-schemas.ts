@@ -10,7 +10,10 @@ export type ActionResult<T> =
 
 export interface DailyLogDTO {
   id: string;
+  /** Its place in the table's key, not the roza: that follows from `date` and the month's start. */
   day: number;
+  /** YYYY-MM-DD. */
+  date: string;
   prayers: Record<string, boolean>;
   quran: {
     para: string;

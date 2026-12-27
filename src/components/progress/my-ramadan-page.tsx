@@ -10,13 +10,14 @@ import { usePlanTimetable, useQuranProgress } from "@/components/plan/use-plan-c
 import { useTodayPlan } from "@/components/plan/use-today-plan";
 import { useClockWhen } from "@/components/prayer/use-prayer-phase";
 import { Link } from "@/components/shared/link";
+import { MoonNotice } from "@/components/shared/moon-notice";
 import { digits, formatDayMonth, type Locale } from "@/components/timetable/timetable-logic";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocalTodayISO } from "@/hooks/use-local-day";
-import { useRamadanSeason, useStoredRaw } from "@/hooks/use-shell-day";
+import { useRamadanSeason, useRamadanStatus, useStoredRaw } from "@/hooks/use-shell-day";
 import { EMPTY_DAY, withAmal } from "@/lib/day-records";
 import { FASTS_EVENT, FASTS_KEY, parseFasts } from "@/lib/fasts";
 import { juzStart } from "@/lib/juz";
@@ -24,7 +25,8 @@ import { KHATAM_LAST_DAY, KHATAM_EVENT, KHATAM_KEY, khatamPlan, parseKhatam } fr
 import { PAUSE_EVENT, PAUSE_KEY, parsePause, pausedDates, setPausedDate, writePause } from "@/lib/pause";
 import { lastReadHref } from "@/lib/quran-last-read";
 import { GUEST_HISTORY_DAYS } from "@/lib/local-history";
-import { dateOfRoza, daysBetween, previousRamadan, recapOpen, type RamadanMonth, type RamadanSeason } from "@/lib/ramadan-month";
+import { dateOfRoza, daysBetween, recapOpen, type RamadanMonth, type RamadanSeason } from "@/lib/ramadan-month";
+import { moonOfMonth, moonToday, type MoonMonth } from "@/lib/moon";
 import { cn } from "@/lib/utils";
 import { DayGrid } from "./day-grid";
 import { DaySheet, type AmalGroup } from "./day-sheet";
@@ -57,27 +59,32 @@ function useDeviceMarks(todayISO: string) {
 export function MyRamadanPage() {
   const t = useTranslations("progress");
   const locale = useLocale() as Locale;
+  const tMoon = useTranslations("moon");
   const season = useRamadanSeason();
+  const moon = useRamadanStatus()?.moon;
   const todayISO = useLocalTodayISO();
+  const caption =
+    season?.phase === "during" && season.day !== null
+      ? t("caption", { day: digits(season.day, locale), date: formatDayMonth(todayISO, locale) })
+      : season?.phase === "after"
+        ? t("captionAfter", { year: digits(season.month.year, locale) })
+        : null;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4" data-phase={season?.phase}>
       <div className="space-y-1">
         <h1 className="rp-large-title text-rp-ink">{t("title")}</h1>
         <p className={cn("rp-small text-rp-muted", season?.phase !== "before" && "min-h-[22px]")} data-testid="progress-caption">
-          {season?.phase === "during" && season.day !== null
-            ? t("caption", { day: digits(season.day, locale), date: formatDayMonth(todayISO, locale) })
-            : season?.phase === "after"
-              ? t("captionAfter", { year: digits(season.month.year, locale) })
-              : null}
+          {caption && moon && moonToday(moon, todayISO).expected ? tMoon("expectedDate", { date: caption }) : caption}
         </p>
       </div>
+      <MoonNotice moon={moon} todayISO={todayISO} />
       {season === null ? (
         <div role="status" aria-label={t("loading")}>
           <Skeleton className="h-[420px] rounded-rp-lg" />
         </div>
       ) : season.phase === "before" ? (
-        <BeforeRamadan season={season} />
+        <BeforeRamadan season={season} last={season.previous} moon={moon} />
       ) : (
         <MonthView season={season} />
       )}
@@ -156,7 +163,7 @@ function MonthView({ season, readOnly = false }: { season: RamadanSeason; readOn
 
   const nameOf = (noted: string) => {
     const old = OLD_KEYS.find((k) => k === noted);
-    return old ? tChecklist(old) : noted;
+    return old ? tChecklist(old) : plan.displayTitle(noted);
   };
 
   const amalGroups = (day: number): AmalGroup[] => {
@@ -191,7 +198,8 @@ function MonthView({ season, readOnly = false }: { season: RamadanSeason; readOn
 
   const opened = openDay !== null ? days[openDay - 1] : null;
   const showRecap = recapOpen(season);
-  const lastJournal = records[month.days - 1].journal;
+  // Kept on roza 29, which every Ramadan has: the 30th can still fall away after this is written.
+  const lastJournal = records[28].journal;
 
   const grid = (
     <Card>
@@ -210,7 +218,7 @@ function MonthView({ season, readOnly = false }: { season: RamadanSeason; readOn
       <Reflection
         value={lastJournal.reflection}
         readOnly={readOnly}
-        onSave={(reflection) => save(month.days, { journal: { ...lastJournal, reflection } })}
+        onSave={(reflection) => save(29, { journal: { ...lastJournal, reflection } })}
       />
       <ShareRecap year={month.year} stats={stats} />
     </>
@@ -289,7 +297,7 @@ function MonthView({ season, readOnly = false }: { season: RamadanSeason; readOn
                         <span className="rp-row block text-rp-ink">{tPlan("nightLabel", { n: n(o.night) })}</span>
                         <span className="rp-caption block text-rp-muted">{t("nightEvening", { date: formatDayMonth(o.eveningISO, locale) })}</span>
                         <span className={cn("rp-small block break-words", done.length > 0 ? "text-rp-ink" : "text-rp-muted")}>
-                          {!o.begun ? t("upcoming") : done.length > 0 ? done.join(" · ") : t("nothingNoted")}
+                          {!o.begun ? t("upcoming") : done.length > 0 ? done.map(nameOf).join(" · ") : t("nothingNoted")}
                         </span>
                       </span>
                       {o.begun ? <ChevronRightIcon size={20} className="shrink-0 text-rp-muted" /> : null}
@@ -349,7 +357,7 @@ function PrepLink({ href, icon: Icon, title, children }: { href: string; icon: N
   );
 }
 
-function BeforeRamadan({ season }: { season: RamadanSeason }) {
+function BeforeRamadan({ season, last, moon }: { season: RamadanSeason; last: RamadanMonth; moon: MoonMonth | undefined }) {
   const t = useTranslations("progress");
   const locale = useLocale() as Locale;
   const n = (v: number) => digits(v, locale);
@@ -358,14 +366,14 @@ function BeforeRamadan({ season }: { season: RamadanSeason }) {
   const { khatam } = useDeviceMarks(todayISO);
   // What the khatam card will ask for on the first day.
   const first = khatamPlan(khatam, 1, season.month.startISO);
-  const left = season.daysLeft ?? 0;
-  const last = useMemo<RamadanMonth>(() => previousRamadan(season.month), [season.month]);
+  // No countdown in the last days while the day itself waits for the moon.
+  const left = moon && moonToday(moon, todayISO).wait ? 0 : (season.daysLeft ?? 0);
 
   return (
     <>
       <section className="rounded-rp-lg bg-rp-surface p-6 shadow-rp-soft" data-testid="days-left">
         <h2 className="rp-h1 text-rp-ink">{left > 0 ? t("startsIn", { n: n(left), count: left }) : t("startsToday")}</h2>
-        <p className="rp-small mt-2 text-rp-muted">{t("startDate", { date: formatDayMonth(season.month.startISO, locale) })}</p>
+        <p className="rp-small mt-2 text-rp-muted">{t(moonOfMonth(moon, season.month.startISO)?.startConfirmed ? "startDateConfirmed" : "startDate", { date: formatDayMonth(season.month.startISO, locale) })}</p>
         <p className="rp-row mt-4 text-rp-ink">{t("beforeBody")}</p>
       </section>
       <section aria-labelledby="prep" className="flex flex-col gap-3">

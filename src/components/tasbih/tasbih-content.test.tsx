@@ -30,7 +30,12 @@ describe("tasbih custom target", () => {
     for (const bad of ["০.৫", "0.5", "0", "-3"]) {
       setTarget(bad);
       expect(screen.getByText(/^লক্ষ্য: ৩৩ ·/)).toBeInTheDocument();
+      // And says why, on the field itself.
+      expect(screen.getByRole("alert")).toHaveTextContent("১ বা তার বেশি");
+      expect(screen.getByLabelText("নিজের লক্ষ্য দিন")).toHaveAccessibleDescription(/১ বা তার বেশি/);
     }
+    setTarget("৫");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

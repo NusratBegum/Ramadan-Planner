@@ -6,6 +6,7 @@
 // A key may end in the user's own minute corrections ("#fajr=2", src/lib/time-adjust.ts): the answer is stored as it
 // came, once, and corrected when read.
 import { useEffect, useState, useSyncExternalStore } from "react";
+import type { MoonDecision } from "@/lib/moon";
 import { usePlaceSeed, type PlaceSeed } from "@/lib/place-seed";
 import { timeAdjustHash, withTimeAdjust } from "@/lib/time-adjust";
 import { BD_TIME_ZONE, calcRequestParams, readStoredLocation, type StoredLocation } from "@/lib/user-location";
@@ -14,6 +15,8 @@ export const DATA_CACHE_KEY = "rp_data_cache_v2";
 /** Persisted size cap (characters of JSON); the oldest entries go first. */
 export const DATA_CACHE_MAX_CHARS = 300_000;
 const DAY_MS = 86_400_000;
+/** Around Ramadan in Bangladesh (the answer has `moon`) the founder can move the dates at any minute. */
+const MOON_FRESH_MS = 2 * 60_000;
 
 interface Entry {
   data: unknown;
@@ -76,17 +79,19 @@ function ddmmyyyy(s: unknown): number {
 export function staleAtFor(key: string, data: unknown, now = Date.now()): number {
   const url = new URL(key, "http://x");
   const date = url.searchParams.get("date");
+  if ((data as { moon?: unknown } | null)?.moon) return now + MOON_FRESH_MS;
   if ((url.pathname === "/api/timings" || url.pathname === "/api/ramadan") && date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
     // A dated answer never changes; "today" moving on at local midnight changes the URL instead. Kept through the
     // date in every zone (UTC-12..+14), then dropped.
     return Date.parse(`${date}T00:00:00Z`) + 2 * DAY_MS;
   }
   if (url.pathname === "/api/ramadan-timetable") {
-    // For the year: until the year ends or the day after its last row (then the next Ramadan's), whichever is first.
+    // Until the year ends or the day after its last row (then the next Ramadan's).
     const days = (data as { days?: { gregorianDate?: string }[] })?.days ?? [];
     const yearEnd = Date.UTC(new Date(now).getUTCFullYear() + 1, 0, 1);
     const after = ddmmyyyy(days[days.length - 1]?.gregorianDate) + DAY_MS;
-    return Number.isFinite(after) && after > now ? Math.min(after, yearEnd) : Math.min(now + DAY_MS, yearEnd);
+    // At most a day: the moon can move the month. A stale one stays readable offline.
+    return Math.min(now + DAY_MS, yearEnd, Number.isFinite(after) && after > now ? after : Infinity);
   }
   if (url.pathname === "/api/quran") return now + 30 * DAY_MS;
   return now + 3_600_000;
@@ -176,6 +181,31 @@ export function prefetch(key: string, fetcher?: () => Promise<unknown>): void {
   fetchCached(key, fetcher).catch(() => {});
 }
 
+/** The founder's moon decisions as the last Ramadan status brought them, for a day this device cannot ask about. */
+export function lastMoonDecisions(): MoonDecision[] {
+  load();
+  const [last] = [...mem].filter(([key]) => key.startsWith("/api/ramadan?")).sort((a, b) => b[1].at - a[1].at);
+  return (last?.[1].data as { decisions?: MoonDecision[] } | undefined)?.decisions ?? [];
+}
+
+/** While `active` and on screen: asks again every minute (answers still fresh are not requested). */
+export function useMoonRefresh(active: boolean, refresh: () => void): void {
+  useEffect(() => {
+    if (!active) return;
+    const tick = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const id = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+    // `refresh` only bumps a counter at each call site.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+}
+
 /** Called after every stored answer. */
 export function subscribeDataCache(onChange: () => void): () => void {
   listeners.add(onChange);
@@ -211,6 +241,7 @@ export function useCached<T>(
     // `fetcher` is a stable loader at each call site.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt]);
+  useMoonRefresh(Boolean((data as { moon?: unknown } | undefined)?.moon), () => setAttempt((n) => n + 1));
   return {
     data,
     // No key yet (the server, or before the place is known) is loading, not failed: `null === null` was serving

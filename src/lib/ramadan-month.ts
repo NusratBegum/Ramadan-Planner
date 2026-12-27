@@ -1,7 +1,10 @@
 // Which Ramadan "My Ramadan" is about, and which calendar date each of its days falls on. Pure: the status (the same
 // /api/ramadan answer the rest of the app shows) and today's local date are parameters.
 import { shiftISO } from "@/lib/local-day";
-import { civilHijri, hijriYearForDate, type RamadanStatus } from "@/lib/ramadan-date";
+import { civilHijri, daysBetween, type MoonDecision } from "@/lib/moon";
+import { hijriYearForDate, type RamadanStatus } from "@/lib/ramadan-date";
+
+export { daysBetween };
 
 export interface RamadanMonth {
   /** The year the daily logs are stored under (see hijriYearForDate). */
@@ -21,10 +24,6 @@ export interface RamadanSeason {
   /** Days until roza 1, only before Ramadan. */
   daysLeft: number | null;
 }
-
-/** Whole days from `fromISO` to `toISO`. */
-export const daysBetween = (fromISO: string, toISO: string): number =>
-  Math.round((Date.parse(`${toISO}T00:00:00Z`) - Date.parse(`${fromISO}T00:00:00Z`)) / 86_400_000);
 
 export const dateOfRoza = (month: RamadanMonth, day: number): string => shiftISO(month.startISO, day - 1);
 
@@ -91,20 +90,20 @@ export function ramadanSeason(
     return { phase: "during", month: makeMonth(shiftISO(todayISO, 1 - day), Math.max(length, day)), day, daysLeft: null };
   }
 
-  if (status.phase === "post-ramadan") {
-    return { phase: "after", month: nearestRamadan(todayISO, adj, -1), day: null, daysLeft: null };
-  }
-
+  const after = status.phase === "post-ramadan";
   const start = /^(\d{2})-(\d{2})-(\d{4})$/.exec(status.ramadanStartGregorian ?? "");
   const month =
     start && validLength(status.ramadanTotalDays)
       ? makeMonth(`${start[3]}-${start[2]}-${start[1]}`, status.ramadanTotalDays)
-      : nearestRamadan(todayISO, adj, 1);
+      : nearestRamadan(todayISO, adj, after ? -1 : 1);
+  if (after) return { phase: "after", month, day: null, daysLeft: null };
   return { phase: "before", month, day: null, daysLeft: Math.max(0, daysBetween(todayISO, month.startISO)) };
 }
 
-/** The Ramadan before `month`. */
-export const previousRamadan = (month: RamadanMonth): RamadanMonth => {
+/** The Ramadan before `month`: as the moon decided it (`decisions`, moved by the person's own adjustment), else by the calendar. */
+export const previousRamadan = (month: RamadanMonth, decisions: readonly MoonDecision[] = []): RamadanMonth => {
+  const decided = decisions.find((d) => d.year === month.year - 1);
+  if (decided) return makeMonth(decided.startISO, decided.days ?? 30);
   // Same offset as `month`: the one that puts its first day on 1 Ramadan.
   const adj = adjustmentOf({ hijriDay: "1", hijriMonth: 9 }, month.startISO) ?? 0;
   return nearestRamadan(shiftISO(month.startISO, -40), adj, -1);

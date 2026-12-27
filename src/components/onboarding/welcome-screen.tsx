@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { track } from "@/lib/track";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
@@ -29,6 +30,14 @@ export function WelcomeScreen() {
   const router = useRouter();
   const { switchLocale, isPending } = useLocaleSwitch();
   const step = route.useSearch().step === "location" ? "location" : "welcome";
+  // A new step starts at its heading for keyboard and screen readers; the first screen keeps the page's own focus.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    heading.current?.focus();
+  }, [step]);
   const toLocation = () => void router.navigate({ to: "/welcome", search: { step: "location" } });
 
   function finish(loc: StoredLocation) {
@@ -65,7 +74,7 @@ export function WelcomeScreen() {
             <span aria-hidden="true" className="rp-pop mb-3 flex size-24 items-center justify-center rounded-[28px] bg-rp-live text-rp-on-live">
               <BrandMark size={56} />
             </span>
-            <h1 className="rp-large-title text-rp-ink">{tCommon("appName")}</h1>
+            <h1 ref={heading} tabIndex={-1} className="rp-large-title text-rp-ink outline-none">{tCommon("appName")}</h1>
             <p className="rp-body max-w-[320px] text-rp-muted">{t("welcomeTagline")}</p>
           </div>
           <div className="flex flex-col gap-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
@@ -108,7 +117,7 @@ export function WelcomeScreen() {
           <TextThemeButton className="-mr-2" />
         </div>
         <div className="flex flex-col gap-2 pt-2 pb-6">
-          <h1 className="rp-large-title text-rp-ink">{t("title")}</h1>
+          <h1 ref={heading} tabIndex={-1} className="rp-large-title text-rp-ink outline-none">{t("title")}</h1>
           <p className="rp-body text-rp-muted">{t("subtitle")}</p>
         </div>
         <LocationPickerFields picker={picker} />

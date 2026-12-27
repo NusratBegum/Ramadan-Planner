@@ -11,8 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ShareIcon } from "@/components/icons/islamic-icons";
-import { Printer } from "lucide-react";
+import { PrintIcon, ShareIcon } from "@/components/icons/islamic-icons";
 import { oddNightStartingAfter } from "@/lib/ramadan-nights";
 import { todayISOInZone } from "@/lib/prayer-phase";
 import { BD_TIME_ZONE, locationFromDistrict, readStoredLocation, subscribeStoredLocation, writeStoredLocation } from "@/lib/user-location";
@@ -21,6 +20,8 @@ import { screenTimetableUrl, timetableUrl, useCached } from "@/lib/data-cache";
 import { districtById, districtName, type District } from "@/lib/districts";
 import { Link } from "@/components/shared/link";
 import { ShareCardButton } from "@/components/prayer/share-card-button";
+import { MoonNotice } from "@/components/shared/moon-notice";
+import { moonOfMonth, moonToday } from "@/lib/moon";
 import { usePlaceSeed } from "@/lib/place-seed";
 import { useStoredLocation } from "@/hooks/use-stored-location";
 import { useClockFormat } from "@/hooks/use-clock-format";
@@ -36,6 +37,7 @@ import {
   defaultDecade,
   digits,
   formatClock,
+  formatDayMonth,
   formatRange,
   isRamadanNow,
   rowState,
@@ -87,6 +89,10 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
   const activeDecade = decade ?? (timetable ? defaultDecade(days, todayISO) : 0);
   const range = dateRange(days);
   const duringRamadan = timetable ? isRamadanNow(days, todayISO) : false;
+  const moon = timetable?.moon;
+  const shownMoon = moonOfMonth(moon, days[0] && ddmmyyyyToISO(days[0].gregorianDate));
+  const moonSettled = Boolean(shownMoon?.startConfirmed && shownMoon.endConfirmed);
+  const calculated = days.filter((d) => d.calculated).map((d) => formatDayMonth(ddmmyyyyToISO(d.gregorianDate), locale));
   const source = calcSource(timetable?.calc, timetable?.source, false, timetable?.adjusted) ?? calcSource({ method: 1, school: 1 })!;
   // Shared links open the district's own page (its times show without choosing a place first).
   const path = useSyncExternalStore(
@@ -106,7 +112,7 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
     sehri: { label: t("sehriEnds"), time: formatClock(cardDay.sehri, locale, clockFormat) },
     iftar: { label: t("iftar"), time: formatClock(cardDay.iftar, locale, clockFormat) },
     source,
-    note: duringRamadan ? "" : tCard("moon"),
+    note: (duringRamadan ? moon && moonToday(moon, todayISO).expected : !shownMoon?.startConfirmed) ? tCard("moon") : "",
   };
 
   const rowLabels = useCallback(
@@ -145,12 +151,13 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
         <h1 className="rp-large-title text-rp-ink print:text-black">{district ? t("districtTitle", { district: placeLabel!, year: digits(days[0]?.gregorianDate.slice(-4) ?? "", locale) }) : t("title")}</h1>
         {timetable && range ? (
           <p className="rp-small text-rp-muted print:text-black" data-testid="timetable-caption">
-            {t("caption", { location: placeLabel ?? timetable.location, range: formatRange(range, locale) })}
+            {t(moonSettled ? "captionConfirmed" : "caption", { location: placeLabel ?? timetable.location, range: formatRange(range, locale) })}
           </p>
         ) : null}
         {timetable && !duringRamadan ? <p className="rp-small text-rp-muted print:hidden">{t("nextRamadan")}</p> : null}
         <p className="hidden rp-small print:block">{timetable ? t("printHeading", { year: digits(timetable.hijriYear, locale) }) : null}</p>
       </div>
+      <MoonNotice moon={moon} todayISO={todayISO} />
 
       {status === "loading" ? (
         <div role="status" aria-label={t("loading")} className={COLUMNS}>
@@ -176,7 +183,7 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
           <div className="min-w-0 space-y-4">
             {/* HIG segmented control (Figma page 12, D4): the visible label is the short name, the accessible name the
                 full one (it starts with the visible text). */}
-            <div role="group" aria-label={t("decades")} className="grid h-11 grid-cols-3 rounded-rp-input bg-rp-accent-tint p-0.5 print:hidden">
+            <div role="group" aria-label={t("decades")} className="grid min-h-12 grid-cols-3 rounded-rp-input bg-rp-accent-tint p-0.5 print:hidden">
               {DECADES.map((d, i) => (
                 <button
                   key={d.id}
@@ -224,7 +231,8 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
 
             <p className="rp-caption rp-measure text-rp-muted print:max-w-none print:text-black">
               {t("tableNote")}{" "}
-              {t("source", { source })}
+              {t(moonSettled ? "sourceConfirmed" : "source", { source })}
+              {calculated.length > 0 ? <> {t("calculatedNote", { dates: calculated.join(", ") })}</> : null}
               <span className="print:hidden"> · </span>
               <ReportTimeLink source={source} />
             </p>
@@ -257,7 +265,7 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
                 {t("share")}
               </Button>
               <Button variant="outline" onClick={() => window.print()}>
-                <Printer aria-hidden="true" />
+                <PrintIcon />
                 {t("print")}
               </Button>
             </div>

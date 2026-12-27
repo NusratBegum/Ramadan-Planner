@@ -1,6 +1,7 @@
 import { useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import { useTranslations } from "@/i18n/use-intl";
 import { CheckIcon } from "@/components/icons/islamic-icons";
+import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { cn } from "@/lib/utils";
 
 export interface ChecklistRowItem {
@@ -190,7 +191,7 @@ function SwipeRow({
           ) : null}
         </div>
       ) : null}
-      <button
+      <FocusSafeButton
         type="button"
         role="checkbox"
         aria-checked={item.done}
@@ -232,7 +233,7 @@ function SwipeRow({
           <span className={cn("rp-row break-words", item.done && "text-rp-muted")}>{item.title}</span>
           {item.meta ? <span className="rp-caption text-rp-muted">{item.meta}</span> : null}
         </span>
-      </button>
+      </FocusSafeButton>
     </li>
   );
 }

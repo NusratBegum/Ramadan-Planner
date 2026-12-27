@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import { FEATURES } from "../src/config/features";
 import { test, expect, visit } from "./fixtures";
 
 // Reader extras, the dua page and the tasbih ring. The ayahs here are placeholders, never Quran text.
@@ -108,4 +110,16 @@ test("tasbih: the ring fills by keyboard and tap, and the count survives a reloa
   await expect(filled).toHaveCount(0);
   await page.getByRole("button", { name: "Undo reset" }).click();
   await expect(filled).toHaveCount(2);
+});
+
+test("the Quran duas waiting for approval are not in the browser files while their flag is off", () => {
+  test.skip(FEATURES.quranDuas || !fs.existsSync(".output/public/assets"), "the flag is on, or there is no Node build here");
+  const texts: { ayahs: { bengali: string }[] }[] = JSON.parse(fs.readFileSync("src/lib/quran-duas.json", "utf8"));
+  const files = fs.readdirSync(".output/public/assets").filter((f) => f.endsWith(".js"));
+  expect(files.length).toBeGreaterThan(0);
+  const shipped = files.filter((f) => {
+    const js = fs.readFileSync(`.output/public/assets/${f}`, "utf8");
+    return texts.some((d) => js.includes(d.ayahs[0].bengali));
+  });
+  expect(shipped).toEqual([]);
 });

@@ -50,6 +50,23 @@ async function mockRamadan(page: Page, today: number, now: Date) {
 test.describe("day plan (mobile)", () => {
   test.use({ viewport: { width: 390, height: 844 }, appLocale: "bn", timezoneId: TZ });
 
+  test("the last ten days offer Eid preparation; a tick stays, and does not count as today's amal", async ({ page, appErrors }) => {
+    await mockRamadan(page, 22, dhakaToday(12));
+    await visit(page, "/plan");
+    const eid = page.getByTestId("plan-eid");
+    await expect(eid.getByRole("checkbox")).toHaveCount(5);
+    await eid.getByRole("checkbox", { name: "ঈদের রান্নার বাজার" }).click();
+    const ticked = page.getByTestId("plan-eid").getByRole("checkbox", { name: "ঈদের রান্নার বাজার" });
+    await expect(ticked).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("plan-progress-empty")).toBeVisible();
+    await page.reload();
+    await expect(ticked).toHaveAttribute("aria-checked", "true");
+    await eid.getByRole("link", { name: "ফিতরার হিসাব" }).click();
+    await expect(page).toHaveURL(/\/zakat#fitra$/);
+    await expect(page.locator("#fitra")).toBeInViewport();
+    expect(appErrors()).toEqual([]);
+  });
+
   test("renders the progress card and grouped checklist, and adds a deed", async ({ page, appErrors, consoleEntries }) => {
     await mockRamadan(page, 12, dhakaToday(12));
     await visit(page, "/plan");
@@ -58,6 +75,7 @@ test.describe("day plan (mobile)", () => {
     await expect(page.getByTestId("plan-caption")).toContainText("রোজা ১২");
     // Day 12: no last-ten-nights switch.
     await expect(page.getByRole("button", { name: "শেষ দশ রাত" })).toHaveCount(0);
+    await expect(page.getByTestId("plan-eid")).toHaveCount(0);
 
     const progress = page.getByTestId("plan-progress");
     await expect(progress).toBeVisible();

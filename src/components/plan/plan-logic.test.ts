@@ -317,6 +317,24 @@ describe("plan rows (shared by /plan and the Home preview)", () => {
   });
 });
 
+describe("Eid preparation", () => {
+  it("keeps a tick for the days after it (it is done once, not daily), but not until next year", () => {
+    const row = (dueDate: string, isDone = true) =>
+      buildPlanRows({
+        tasks: [{ id: "e", title: "ঈদের কাপড় গুছিয়ে রাখা", isDone, dueDate }],
+        goals: [],
+        notes: { e: { key: "eid:clothes" } },
+        titlesByKey: {},
+        defaultWindows: {},
+        todayISO: "2027-03-08",
+        eveningISO: "2027-03-07",
+      })[0];
+    expect(row("2027-03-01")).toMatchObject({ done: true, scopeISO: "2027-03-08" });
+    expect(row("2027-03-01", false).done).toBe(false);
+    expect(row("2026-03-15").done).toBe(false);
+  });
+});
+
 describe("nightEveningISO (Home uses the same night day as /plan)", () => {
   const today = "2027-03-03";
   const fajr = new Date("2027-03-02T23:00:00Z"); // 05:00 Dhaka

@@ -208,7 +208,12 @@
             "nightQuran": "Quran recitation",
             "tahajjud": "Tahajjud",
             "qadrDua": "Laylatul Qadr dua",
-            "quranPara": "Quran · juz {n}"
+            "quranPara": "Quran · juz {n}",
+            "fitra": "Work out and give fitra",
+            "clothes": "Get Eid clothes ready",
+            "shopping": "Shop for Eid cooking",
+            "travel": "Tickets and bags for the trip home",
+            "jamaat": "Find out when and where the Eid prayer is"
         },
         "itemMeta": {
             "morningDhikr": "Suggested 10 minutes",
@@ -267,7 +272,9 @@
             "dhuhrToIftar": "Daytime",
             "afterIftar": "Iftar & night"
         },
-        "editItem": "Edit {title}"
+        "editItem": "Edit {title}",
+        "eidTitle": "Eid preparation",
+        "eidFitraLink": "Fitra calculator"
     },
     "reminders": {
         "title": "Prayer & Sehri-Iftar Reminders",
@@ -602,7 +609,8 @@
         "vibrate": "Vibrate while counting",
         "vibrateHint": "Lightly on each tap, longer when a round ends",
         "lastWeek": "Counted in the 7 days before",
-        "totalNote": "Reset clears only the count above; the day's totals stay."
+        "totalNote": "Reset clears only the count above; the day's totals stay.",
+        "targetInvalid": "Enter a number of 1 or more."
     },
     "zakat": {
         "metaTitle": "Zakat calculator: work out zakat from your assets and nisab",
@@ -634,7 +642,15 @@
         "rule1": "This is an estimate tool; consult a qualified scholar for personal rulings.",
         "rule2": "Zakat is generally due when wealth stays above Nisab for one lunar year (hawl).",
         "rule3": "Nisab value changes with gold/silver prices; set your local Nisab value accordingly.",
-        "rule4": "Only zakatable assets and payable short-term debts should be entered."
+        "rule4": "Only zakatable assets and payable short-term debts should be entered.",
+        "fitraTitle": "Fitra calculator",
+        "fitraUnpublished": "Islamic Foundation Bangladesh has not published the {year} fitra rate yet (last checked {date}). Enter the rate you were given.",
+        "fitraPublished": "Islamic Foundation Bangladesh rate for {year}: from ৳{lowest} to ৳{highest} per person (published {date}). Enter the rate you will give.",
+        "fitraSource": "See the Islamic Foundation notice",
+        "fitraPeople": "People in the household",
+        "fitraPeoplePlaceholder": "Number of people",
+        "fitraPerPerson": "Fitra per person",
+        "fitraTotal": "Total fitra"
     },
     "prompt": {
         "title": "Save your progress",
@@ -793,6 +809,7 @@
         "metaTitle": "Sehri & Iftar Timetable",
         "metaDescription": "The full 30-day sehri and iftar timetable, arranged in the three ten-day parts of mercy, forgiveness and salvation. Odd nights are marked; print or share it.",
         "caption": "{location} · {range} (subject to moon sighting)",
+        "captionConfirmed": "{location} · {range}",
         "decades": "The three ten-day parts of Ramadan",
         "rahmat": "Mercy",
         "rahmatShort": "Mercy",
@@ -809,6 +826,8 @@
         "oddNight": "Night {n} begins after iftar · odd night",
         "rozaLabel": "Fast {day}",
         "source": "Source: {source} · may shift by a day with the moon sighting",
+        "sourceConfirmed": "Source: {source}",
+        "calculatedNote": "The times for {dates} are calculated: the official table does not cover that date.",
         "share": "Share link",
         "print": "Print",
         "shareText": "Ramadan Sehri and Iftar timetable",
@@ -829,7 +848,10 @@
         "districtsMetaDescription": "The Ramadan {year} sehri and iftar timetable for each of the 64 districts of Bangladesh. Choose your district to see, print or share all 30 days.",
         "districtsBody": "Choose a district to see, print or share its full Ramadan timetable.",
         "division": "{name} division",
-        "useDistrict": "Use {district} in the app"
+        "useDistrict": "Use {district} in the app",
+        "districtSearch": "Type a district name",
+        "districtFound": "{count, plural, one {# district} other {# districts}} found",
+        "districtNone": "No district by that name. Check the spelling and try again."
     },
     "guestImport": {
         "title": "Add this device's records to your account?",
@@ -1373,7 +1395,8 @@
             "label": "Admin",
             "overview": "Overview",
             "announcements": "Announcements",
-            "dailyContent": "Daily texts"
+            "dailyContent": "Daily texts",
+            "ramadan": "Ramadan dates"
         },
         "title": "Daily texts review",
         "intro": "The ayah, hadith and dua for the 30 days of Ramadan. Only approved days can appear in the app.",
@@ -1501,6 +1524,7 @@
         "startsIn": "{n} {count, plural, one {day} other {days}} until Ramadan",
         "startsToday": "Ramadan is almost here",
         "startDate": "The first fast is expected on {date}, depending on the moon.",
+        "startDateConfirmed": "The first fast is on {date}.",
         "beforeBody": "Once Ramadan begins, your 30 days appear on this page.",
         "prepTitle": "Getting ready",
         "prepPlan": "Your amal list",
@@ -1581,5 +1605,35 @@
         "value": "{name}: {n} minutes",
         "caution": "You have moved the end of sehri later or iftar earlier. This changes when the fast starts or ends, so check it against your local mosque's timetable.",
         "limits": "Every screen, the countdown and reminders shown while the app is open follow these times. Push and email reminders for accounts, the calendar feed, Google Calendar and the separate district pages keep the published times."
+    },
+    "moon": {
+        "title": "Waiting for the moon",
+        "start": "The first fast is expected on {date}. That depends on the moon sighting and is not confirmed yet. Sehri and iftar times belong to the date, so they stay the same.",
+        "end": "Ramadan has 29 or 30 days, depending on the moon. Eid is expected on {first} or {second} and is not confirmed yet.",
+        "expectedDate": "{date} (expected)"
+    },
+    "ramadanDates": {
+        "title": "Ramadan {year} in Bangladesh",
+        "titlePlain": "Ramadan dates",
+        "intro": "The app counts every fast from the first one. Enter what the moon sighting committee announces. The change reaches everyone in Bangladesh within a few minutes; other countries keep their own dates.",
+        "start": "First fast",
+        "calculated": "{date} (calculated)",
+        "startStatus": "Status of the first fast",
+        "expected": "Expected, waiting for the moon",
+        "confirmed": "Confirmed: the committee has announced it",
+        "startLater": "It can be confirmed from the evening of {date}.",
+        "end": "End of Ramadan",
+        "endOpen": "Not known yet",
+        "endDays": "{days} fasts, Eid on {date}",
+        "endLater": "It can be entered from {date}, the 29th fast, once the first fast is confirmed.",
+        "previewConfirmed": "The app will say: the first fast is on {date}.",
+        "previewExpected": "The app will say: the first fast is expected on {date}, not confirmed.",
+        "previewEid": "Eid is on {date}.",
+        "previewEidOpen": "Eid is expected on {first} or {second}.",
+        "save": "Save",
+        "saved": "Saved. Everyone sees it within a few minutes.",
+        "saveError": "Could not save. Nothing was changed. Please try again.",
+        "loadError": "The dates could not be loaded. The app keeps using the calculated dates.",
+        "notReady": "The database table for these dates does not exist yet (migration 016). The app uses the calculated dates until then."
     }
 }

@@ -7,6 +7,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DIVIDER } from "@/components/settings/location-prayer-card";
 import { cn } from "@/lib/utils";
+import { useLocalTodayISO } from "@/hooks/use-local-day";
+import { FITRA_CHECKED, FITRA_NOTICES_URL, FITRA_YEAR, currentFitra, fitraTotal, type AnnouncedFitra } from "@/lib/fitra";
 import { formatLocalizedNumber, parseLocalizedNumber } from "@/lib/locale-number";
 
 /** A typed amount in either digit set; empty or invalid counts as 0. */
@@ -15,11 +17,102 @@ function asNumber(v: string): number {
   return n !== null && n >= 0 ? n : 0;
 }
 
+interface AmountField {
+  id: string;
+  label: string;
+  value: string;
+  set: (v: string) => void;
+  placeholder: string;
+  describedBy?: string;
+  /** Counts are whole numbers. */
+  whole?: boolean;
+}
+
+function AmountRows({ fields }: { fields: readonly AmountField[] }) {
+  return (
+    <ul className="overflow-hidden rounded-rp-md bg-rp-surface">
+      {fields.map((field) => (
+        <li key={field.id} className={cn(DIVIDER, "flex min-h-[52px] flex-wrap items-center gap-x-3 px-4 py-1")}>
+          <label htmlFor={field.id} className="rp-row text-rp-ink">
+            {field.label}
+          </label>
+          <Input
+            id={field.id}
+            inputMode={field.whole ? "numeric" : "decimal"}
+            autoComplete="off"
+            placeholder={field.placeholder}
+            value={field.value}
+            onChange={(e) => field.set(e.target.value)}
+            aria-describedby={field.describedBy}
+            className="h-11 min-w-0 flex-[1_1_9rem] border-0 bg-transparent px-0 text-end dark:bg-transparent tabular-nums shadow-none focus-visible:ring-2 focus-visible:ring-rp-focus"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const money = (value: number, locale: string) =>
+  formatLocalizedNumber(value, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true });
+
+/** Fitra: people x the rate the person types. `announced` is this year's official rate, or null while unpublished. */
+export function FitraSection({ announced }: { announced: AnnouncedFitra | null }) {
+  const t = useTranslations("zakat");
+  const locale = useLocale();
+  const [people, setPeople] = useState("");
+  const [rate, setRate] = useState("");
+  const total = fitraTotal(people, rate);
+  const n = (v: number) => formatLocalizedNumber(v, locale);
+  const date = (iso: string) =>
+    new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(iso));
+
+  return (
+    <section id="fitra" aria-labelledby="fitra-title" className="scroll-mt-20 space-y-3">
+      <h2 id="fitra-title" className="rp-h2 text-rp-ink">
+        {t("fitraTitle")}
+      </h2>
+      <div id="fitra-rate" data-testid="fitra-rate" className="rp-small rp-measure text-rp-ink">
+        <p>
+          {announced
+            ? t("fitraPublished", {
+                year: n(announced.hijriYear),
+                lowest: formatLocalizedNumber(announced.lowest, locale, { useGrouping: true }),
+                highest: formatLocalizedNumber(announced.highest, locale, { useGrouping: true }),
+                date: date(announced.announced),
+              })
+            : t("fitraUnpublished", { year: n(FITRA_YEAR), date: date(FITRA_CHECKED) })}
+        </p>
+        <a
+          href={announced?.sourceUrl ?? FITRA_NOTICES_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-rp-accent underline underline-offset-4"
+        >
+          {t("fitraSource")}
+        </a>
+      </div>
+      <AmountRows
+        fields={[
+          { id: "fitra-people", label: t("fitraPeople"), value: people, set: setPeople, placeholder: t("fitraPeoplePlaceholder"), whole: true },
+          { id: "fitra-per-person", label: t("fitraPerPerson"), value: rate, set: setRate, placeholder: t("amountPlaceholder"), describedBy: "fitra-rate" },
+        ]}
+      />
+      <dl className="flex items-baseline justify-between gap-4 rounded-rp-md bg-rp-surface p-4">
+        <dt className="rp-headline text-rp-ink">{t("fitraTotal")}</dt>
+        <dd className="rp-h2 tabular-nums text-rp-accent" data-testid="fitra-total" aria-live="polite">
+          {total === null ? "—" : money(total, locale)}
+        </dd>
+      </dl>
+    </section>
+  );
+}
+
 export function ZakatContent() {
   const tNav = useTranslations("nav");
   const tLanding = useTranslations("landing");
   const tZakat = useTranslations("zakat");
   const locale = useLocale();
+  const todayISO = useLocalTodayISO();
 
   const [cash, setCash] = useState("");
   const [gold, setGold] = useState("");
@@ -35,12 +128,11 @@ export function ZakatContent() {
   const nisabKnown = nisabValue > 0;
   const isEligible = nisabKnown && netZakatable >= nisabValue;
   const zakatDue = isEligible ? netZakatable * 0.025 : 0;
-  const formatMoney = (value: number) =>
-    formatLocalizedNumber(value, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true });
+  const formatMoney = (value: number) => money(value, locale);
 
   const amount = tZakat("amountPlaceholder");
   // Grouped rows (Figma page 12, D9): assets, then debts, then the nisab with its basis.
-  const groups = [
+  const groups: { id: string; title: string; fields: AmountField[] }[] = [
     {
       id: "assets",
       title: tZakat("groupAssets"),
@@ -54,7 +146,7 @@ export function ZakatContent() {
     {
       id: "nisab",
       title: tZakat("groupNisab"),
-      fields: [{ id: "nisab", label: tZakat("fieldNisab"), value: nisab, set: setNisab, placeholder: tZakat("nisabPlaceholder") }],
+      fields: [{ id: "nisab", label: tZakat("fieldNisab"), value: nisab, set: setNisab, placeholder: tZakat("nisabPlaceholder"), describedBy: "nisab-hint" }],
     },
   ];
 
@@ -63,6 +155,9 @@ export function ZakatContent() {
       <div className="space-y-1">
         <h1 className="rp-large-title text-rp-ink">{tNav("zakat")}</h1>
         <p className="rp-small rp-measure text-rp-muted">{tLanding("featureZakatDesc")}</p>
+        <a href="#fitra" className="rp-small inline-flex min-h-11 items-center text-rp-accent underline underline-offset-4">
+          {tZakat("fitraTitle")}
+        </a>
       </div>
 
       {/* From 1000 px the result stays in view beside the amounts being typed. */}
@@ -107,25 +202,7 @@ export function ZakatContent() {
               <h2 id={`zakat-${group.id}`} className="rp-caption px-4 text-rp-muted">
                 {group.title}
               </h2>
-              <ul className="overflow-hidden rounded-rp-md bg-rp-surface">
-                {group.fields.map((field) => (
-                  <li key={field.id} className={cn(DIVIDER, "flex min-h-[52px] flex-wrap items-center gap-x-3 px-4 py-1")}>
-                    <label htmlFor={field.id} className="rp-row text-rp-ink">
-                      {field.label}
-                    </label>
-                    <Input
-                      id={field.id}
-                      inputMode="decimal"
-                      autoComplete="off"
-                      placeholder={field.placeholder}
-                      value={field.value}
-                      onChange={(e) => field.set(e.target.value)}
-                      aria-describedby={field.id === "nisab" ? "nisab-hint" : undefined}
-                      className="h-11 min-w-0 flex-[1_1_9rem] border-0 bg-transparent px-0 text-end dark:bg-transparent tabular-nums shadow-none focus-visible:ring-2 focus-visible:ring-rp-focus"
-                    />
-                  </li>
-                ))}
-              </ul>
+              <AmountRows fields={group.fields} />
               {group.id === "nisab" ? (
                 <p id="nisab-hint" className="rp-small rp-measure px-4 text-rp-muted" data-testid="nisab-hint">
                   {tZakat("nisabHint")}
@@ -168,6 +245,8 @@ export function ZakatContent() {
               <li>{tZakat("rule4")}</li>
             </ul>
           </Card>
+
+          <FitraSection announced={currentFitra(todayISO)} />
         </div>
       </div>
     </div>

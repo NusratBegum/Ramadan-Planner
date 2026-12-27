@@ -12,8 +12,11 @@ import {
   getPrayerPhase,
   shouldShowSadaqah,
   toBengaliDigits,
+  todayISOInZone,
   type PhaseTimings,
 } from "@/lib/prayer-phase";
+import { MoonNotice } from "@/components/shared/moon-notice";
+import { moonToday } from "@/lib/moon";
 import { DailyAyahCard } from "./daily-ayah-card";
 import { featureOn } from "@/config/features";
 import { ReminderNote } from "./reminder-note";
@@ -126,7 +129,10 @@ export function HomeOverview({
     : t("sourceUnverified");
   const sourceLine = knownSource ? tPrayer("source", { source }) : tPrayer("sampleSource", { source });
   const place = districtLabel ?? (timings ? districtOf(timings.location) : undefined);
-  const hijri = timings ? hijriLabelOf(timings, locale, (v) => t("hijri", v)) : undefined;
+  const tMoon = useTranslations("moon");
+  const todayISO = todayISOInZone(now, timeZone);
+  const hijriDate = timings ? hijriLabelOf(timings, locale, (v) => t("hijri", v)) : undefined;
+  const hijri = hijriDate && timings?.moon && moonToday(timings.moon, todayISO).expected ? tMoon("expectedDate", { date: hijriDate }) : hijriDate;
   const subtitle = [place, longDateOf(now, timeZone, locale), hijri].filter(Boolean).join(" · ");
   // Times not here yet (and no error): every late section keeps its slot.
   const loading = !(timings && phaseTimings) && status !== "error";
@@ -140,6 +146,7 @@ export function HomeOverview({
           {subtitle}
         </p>
       </div>
+      <MoonNotice moon={ramadan?.moon ?? timings?.moon} todayISO={todayISO} />
       {/* Two columns from 1000 px: beside the sidebar, an 835-999 px window (landscape phones, small tablets) left
           ~580 px for both columns and cut the prayer names and tiles. */}
       <div className="flex flex-col gap-6 min-[1000px]:grid min-[1000px]:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)] min-[1000px]:items-start min-[1000px]:gap-6">

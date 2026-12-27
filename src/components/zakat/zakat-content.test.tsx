@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WithIntl } from "@/components/prayer/test-utils";
-import { ZakatContent } from "./zakat-content";
+import { FitraSection, ZakatContent } from "./zakat-content";
 
 afterEach(cleanup);
 
@@ -39,5 +39,37 @@ describe("ZakatContent", () => {
     expect(screen.getByTestId("zakat-status")).toHaveTextContent("৫,০০০.০০");
     fireEvent.change(document.getElementById("nisab")!, { target: { value: "৩০০০০০" } });
     expect(screen.getByTestId("zakat-status")).toHaveAttribute("data-status", "below");
+  });
+});
+
+describe("fitra", () => {
+  it("says the rate is not published, shows no rate, and multiplies the one the person types", () => {
+    render(
+      <WithIntl>
+        <FitraSection announced={null} />
+      </WithIntl>,
+    );
+    expect(screen.getByTestId("fitra-rate")).toHaveTextContent("এখনো প্রকাশ করেনি");
+    // Last year's rate is never offered.
+    expect(document.body.textContent).not.toMatch(/১১০|২,?৮০৫/);
+    expect(screen.getByTestId("fitra-total")).toHaveTextContent("—");
+    fireEvent.change(screen.getByLabelText("পরিবারে কতজন"), { target: { value: "৫" } });
+    fireEvent.change(screen.getByLabelText("জনপ্রতি ফিতরা"), { target: { value: "১২০" } });
+    expect(screen.getByTestId("fitra-total")).toHaveTextContent("৬০০.০০");
+  });
+
+  it("shows a published rate with its source and date", () => {
+    render(
+      <WithIntl locale="en">
+        <FitraSection announced={{ hijriYear: 1448, lowest: 7, highest: 9, announced: "2027-02-20", sourceUrl: "https://islamicfoundation.gov.bd/notice" }} />
+      </WithIntl>,
+    );
+    const rate = screen.getByTestId("fitra-rate");
+    expect(rate).toHaveTextContent("7");
+    expect(rate).toHaveTextContent("9");
+    expect(rate).toHaveTextContent("20 February 2027");
+    expect(screen.getByRole("link", { name: /Islamic Foundation/ })).toHaveAttribute("href", "https://islamicfoundation.gov.bd/notice");
+    // The person still chooses their own rate.
+    expect(screen.getByTestId("fitra-total")).toHaveTextContent("—");
   });
 });

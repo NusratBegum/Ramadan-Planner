@@ -1,15 +1,16 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { HeadContent, Scripts, createRootRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { ClerkProvider } from "@clerk/tanstack-react-start";
 import { Analytics } from "@vercel/analytics/react";
 import appCss from "@/styles/globals.css?url";
 // The one font worth preloading per locale: the display/UI face every screen paints first (titles, rows, times).
 // Same file the stylesheet's @font-face points at, so Vite emits it once. Bengali: Anek Bangla variable, bengali
-// subset (every weight in one file).
-import uiFontBn from "@fontsource-variable/anek-bangla/files/anek-bangla-bengali-wght-normal.woff2?url";
+// subset, weights 400-700 (scripts/build-bengali-font.py).
+import uiFontBn from "@/styles/fonts/anek-bangla-bengali-400-700.woff2?url";
 // English pages: Figtree variable, latin subset.
 import uiFontLatin from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url";
 import { getLocaleAndMessages } from "@/i18n/load";
+import { needsClerk } from "@/lib/needs-clerk";
 import { watchPlaceCookie } from "@/lib/place-cookie";
 import { signedInFromCookie } from "@/lib/user-location";
 import { AppIntlProvider } from "@/i18n/provider";
@@ -116,24 +117,44 @@ function PlaceCookie() {
   return null;
 }
 
+/** A guest's document has no Clerk; the cookie shows a session that began since (another tab, or before Back). */
+const sessionStartedElsewhere = () => !needsClerk() && signedInFromCookie(document.cookie);
+
 /**
  * Back/forward can show a page as it was when left, in the old language after a language switch or signed in
  * after signing out: from the page cache (bfcache), or as a full load of the cached HTML (history navigation reuses
  * it without asking the server). Reload the loaders (messages follow the cookie) in both cases.
+ * A guest's document is loaded again whole once a session has started, also when its tab is used again.
  */
 function PageCacheRefresh() {
   const router = useRouter();
   useEffect(() => {
-    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    if (nav?.type === "back_forward") void router.invalidate();
+    const onUse = () => {
+      // Leaving also fires visibilitychange (hidden): a reload then would cancel that navigation.
+      if (document.visibilityState === "visible" && sessionStartedElsewhere()) window.location.reload();
+    };
+    window.addEventListener("focus", onUse);
+    document.addEventListener("visibilitychange", onUse);
+    return () => {
+      window.removeEventListener("focus", onUse);
+      document.removeEventListener("visibilitychange", onUse);
+    };
+  }, []);
+  const refresh = useCallback(() => {
+    if (sessionStartedElsewhere()) window.location.reload();
+    else void router.invalidate();
   }, [router]);
   useEffect(() => {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (nav?.type === "back_forward") refresh();
+  }, [refresh]);
+  useEffect(() => {
     const onShow = (e: PageTransitionEvent) => {
-      if (e.persisted) void router.invalidate();
+      if (e.persisted) refresh();
     };
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
-  }, [router]);
+  }, [refresh]);
   return null;
 }
 
@@ -141,9 +162,11 @@ function RootDocument({ children }: { children: ReactNode }) {
   const { locale, messages } = Route.useLoaderData();
   const nonce = useRouter().options.ssr?.nonce;
   const localization = useClerkBengali(locale);
+  const onAuthPage = useRouterState({ select: (s) => s.matches.some((m) => m.routeId === "/_auth") });
+  const [clerk] = useState(() => needsClerk(onAuthPage));
   return (
     // suppressHydrationWarning: next-themes sets the theme class on <html> before hydration.
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-clerk={clerk ? "" : undefined} suppressHydrationWarning>
       <head>
         <HeadContent />
         {/* Before hydration: next-themes' own script sets the .dark class; this sets the matching theme-color. */}
@@ -152,6 +175,8 @@ function RootDocument({ children }: { children: ReactNode }) {
       <body className="antialiased bg-background text-foreground">
         {/* Bengali sign-in and sign-up in the Bengali UI (#48; Clerk's Bengali strings), in the app's teal and type. */}
         <ClerkProvider
+          // Without a key the provider still answers "signed out" from the server's state, but downloads nothing.
+          {...(clerk ? {} : { publishableKey: "" })}
           localization={localization}
           appearance={{ variables: { colorPrimary: "#00846c", fontFamily: "inherit", borderRadius: "0.75rem" } }}
         >

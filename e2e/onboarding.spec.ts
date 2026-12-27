@@ -35,6 +35,7 @@ async function toLocationStep(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("রমজান প্ল্যানার");
   await page.getByRole("button", { name: "বাংলায় শুরু করুন" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("আপনার জেলা বেছে নিন");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 }
 
 test.use({ timezoneId: "Asia/Dhaka", viewport: { width: 390, height: 844 } });

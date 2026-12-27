@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import { DISTRICTS } from "./districts";
 import { describe, expect, it } from "vitest";
 import { msg, navHead, pageHead, rootData, safeJsonLd, webApplicationJsonLd } from "./seo";
 
@@ -30,6 +32,16 @@ describe("pageHead", () => {
     expect(get(h, "property", "og:url")[0].content).toBe("https://x.test/quran");
     expect(get(h, "property", "og:image")[0].content).toBe("https://x.test/og.jpg?v=6");
     expect(get(h, "name", "twitter:card")[0].content).toBe("summary_large_image");
+  });
+
+  it("a page can have its own share picture", () => {
+    const h = pageHead({ matches: matches(), title: "Sylhet", canonicalPath: "/x", image: { path: "/og/sylhet.jpg", alt: "Sylhet" } });
+    expect(get(h, "property", "og:image")).toEqual([{ property: "og:image", content: "https://x.test/og/sylhet.jpg" }]);
+    expect(get(h, "property", "og:image:alt")[0].content).toBe("Sylhet");
+  });
+
+  it("every district has its picture (scripts/generate-brand-assets.mjs districts)", () => {
+    for (const { id } of DISTRICTS) expect(fs.existsSync(`public/og/${id}.jpg`), id).toBe(true);
   });
 
   it("canonical for the landing page is the bare origin", () => {

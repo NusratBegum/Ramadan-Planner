@@ -8,11 +8,14 @@ import { useItemNotes } from "./plan-item-meta";
 import { defaultTitlesByKey } from "./default-titles";
 import {
   DAY_DEFAULTS,
+  EID_DEFAULTS,
   LEGACY_DEFAULTS,
   NIGHT_DEFAULTS,
   bnOrdinal,
   buildPlanRows,
+  isEidKey,
   itemMessageKey,
+  matchDefaultKey,
   nextPara,
   type PlanRowSource,
   type PlanWindow,
@@ -21,7 +24,7 @@ import { usePlanItems } from "./use-plan-items";
 import { useQuranProgress } from "./use-plan-context";
 
 const DEFAULT_WINDOWS: Record<string, PlanWindow> = Object.fromEntries(
-  [...DAY_DEFAULTS, ...LEGACY_DEFAULTS, ...NIGHT_DEFAULTS].map((d) => [d.key, d.window]),
+  [...DAY_DEFAULTS, ...LEGACY_DEFAULTS, ...NIGHT_DEFAULTS, ...EID_DEFAULTS].map((d) => [d.key, d.window]),
 );
 
 export type TodayPlanRow = PlanRowSource & { title: string };
@@ -51,8 +54,12 @@ export function useTodayPlan(todayISO: string, eveningISO: string | null = null)
     [titleOf],
   );
 
+  /** A suggestion's title in the current language, whatever language it was added in; the user's own wording as it is. */
+  const displayTitle = (raw: string, key = matchDefaultKey(raw, undefined, titlesByKey)) =>
+    key && titlesByKey[key]?.includes(raw.trim()) ? titleOf(key) : raw;
+
   const para = nextPara(quran.para);
-  const rows: TodayPlanRow[] = buildPlanRows({
+  const allRows: TodayPlanRow[] = buildPlanRows({
     tasks: plan.tasks,
     goals: plan.goals,
     notes,
@@ -64,8 +71,11 @@ export function useTodayPlan(todayISO: string, eveningISO: string | null = null)
     ...row,
     // The Quran suggestion names the para to read next (from the Quran tracker).
     title:
-      row.key === "quran" ? t("items.quranPara", { n: locale === "bn" ? bnOrdinal(para) : String(para) }) : row.rawTitle,
+      row.key === "quran" ? t("items.quranPara", { n: locale === "bn" ? bnOrdinal(para) : String(para) }) : displayTitle(row.rawTitle, row.key),
   }));
+  // Eid preparation is done once, not daily: its own list, outside the day's amal and counts.
+  const eidRows = allRows.filter((r) => isEidKey(r.key));
+  const rows = allRows.filter((r) => !isEidKey(r.key));
   const done = rows.filter((r) => r.done).length;
 
   /** Notes a tick under its day for "My Ramadan" (a night tick can belong to yesterday's evening). */
@@ -98,7 +108,7 @@ export function useTodayPlan(todayISO: string, eveningISO: string | null = null)
     });
   };
 
-  return { plan, notes, remember, forget, quran, titleOf, titlesByKey, rows, done, total: rows.length, toggleRow, noteTick };
+  return { plan, notes, remember, forget, quran, titleOf, titlesByKey, displayTitle, rows, eidRows, done, total: rows.length, toggleRow, noteTick };
 }
 
 export type TodayPlanState = ReturnType<typeof useTodayPlan>;

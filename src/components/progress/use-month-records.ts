@@ -3,6 +3,7 @@ import { listRamadanLogsAction, saveDailyLogAction, type DailyLogDTO } from "@/a
 import { useAuth } from "@/components/providers/auth-provider";
 import { amalHistorySettled } from "@/components/plan/amal-history";
 import { DAY_RECORDS_EVENT, EMPTY_DAY, readGuestDay, writeGuestDay, type DayRecord } from "@/lib/day-records";
+import { shiftISO } from "@/lib/local-day";
 import { dateOfRoza, midMonthISO, type RamadanMonth } from "@/lib/ramadan-month";
 import { useRamadanSeason } from "@/hooks/use-shell-day";
 import { useQuranProgress } from "@/components/plan/use-plan-context";
@@ -62,7 +63,7 @@ export function useMonthRecords(month: RamadanMonth | null): MonthRecords {
   );
   const guestRecords = useMemo(() => (device ? (JSON.parse(device) as DayRecord[]) : null), [device]);
 
-  const [loaded, setLoaded] = useState<{ startISO: string; logs: Record<number, DayRecord> } | null>(null);
+  const [loaded, setLoaded] = useState<{ startISO: string; logs: Record<string, DayRecord> } | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const signedIn = !loading && !noSession;
@@ -74,7 +75,7 @@ export function useMonthRecords(month: RamadanMonth | null): MonthRecords {
       .then((res) => {
         if (!live) return;
         setFailed(!res.ok);
-        if (res.ok) setLoaded({ startISO, logs: Object.fromEntries(res.data.map((log) => [log.day, recordOf(log)])) });
+        if (res.ok) setLoaded({ startISO, logs: Object.fromEntries(res.data.map((log) => [log.date, recordOf(log)])) });
       });
     return () => {
       live = false;
@@ -82,12 +83,16 @@ export function useMonthRecords(month: RamadanMonth | null): MonthRecords {
   }, [signedIn, startISO, days, attempt]);
   const logs = signedIn && loaded?.startISO === startISO ? loaded?.logs : undefined;
   const serverRecords = useMemo(
-    () => (logs && startISO && days ? monthOf({ startISO, days, year: 0 }, (day) => logs[day]) : null),
+    () => (logs && startISO && days ? monthOf({ startISO, days, year: 0 }, (day) => logs[shiftISO(startISO, day - 1)]) : null),
     [logs, startISO, days],
   );
 
   const note = useCallback((day: number, patch: Partial<DayRecord>) => {
-    setLoaded((prev) => prev && { ...prev, logs: { ...prev.logs, [day]: { ...(prev.logs[day] ?? EMPTY_DAY), ...patch } } });
+    setLoaded((prev) => {
+      if (!prev) return prev;
+      const dateISO = shiftISO(prev.startISO, day - 1);
+      return { ...prev, logs: { ...prev.logs, [dateISO]: { ...(prev.logs[dateISO] ?? EMPTY_DAY), ...patch } } };
+    });
   }, []);
 
   const save = useCallback(
@@ -95,7 +100,7 @@ export function useMonthRecords(month: RamadanMonth | null): MonthRecords {
       if (!month) return false;
       const dateISO = dateOfRoza(month, day);
       if (guest) return writeGuestDay(dateISO, patch);
-      const before = logs?.[day] ?? EMPTY_DAY;
+      const before = logs?.[dateISO] ?? EMPTY_DAY;
       note(day, patch);
       const { amal, ...rest } = patch;
       const res = await saveDailyLogAction({ day, logDate: dateISO, ...rest, ...(amal ? { checklist: amal } : {}) });

@@ -3,6 +3,7 @@
 import type { TimetableDay } from "@/lib/ramadan-timetable";
 import { ODD_NIGHTS } from "@/lib/ramadan-nights";
 import { toBengaliDigits, zonedTime } from "@/lib/prayer-phase";
+import { daysBetween } from "@/lib/ramadan-month";
 import { ddmmyyyyToISO } from "@/components/timetable/timetable-logic";
 
 // ── Time windows ──────────────────────────────────────
@@ -80,9 +81,19 @@ export const NIGHT_DEFAULTS: readonly DefaultItem[] = [
   { key: "night:qadrDua", window: "afterIftar" },
 ];
 
+/** Practical preparation for Eid, offered in the last ten days. Titles are `plan.items.<key without "eid:">`. */
+export const EID_DEFAULTS: readonly DefaultItem[] = [
+  { key: "eid:fitra", window: "dhuhrToIftar" },
+  { key: "eid:clothes", window: "dhuhrToIftar" },
+  { key: "eid:shopping", window: "dhuhrToIftar" },
+  { key: "eid:travel", window: "dhuhrToIftar" },
+  { key: "eid:jamaat", window: "dhuhrToIftar" },
+];
+
+export const isEidKey = (key: string | undefined): boolean => Boolean(key?.startsWith("eid:"));
 export const isNightKey = (key: string | undefined): boolean => Boolean(key?.startsWith("night:"));
 /** The `plan.items.*` message key for a default key. */
-export const itemMessageKey = (key: string): string => key.replace(/^night:/, "");
+export const itemMessageKey = (key: string): string => key.replace(/^(night|eid):/, "");
 
 /**
  * The default key an item stands for: the remembered key, else a title equal to a default's title in any locale
@@ -289,6 +300,11 @@ export function doneForDay(task: { isDone: boolean; dueDate: string | null }, sc
   return task.isDone && task.dueDate === scopeISO;
 }
 
+/** Eid preparation is done once, not daily: a tick lasts through Ramadan, and is gone by the next one. */
+function eidDone(task: { isDone: boolean; dueDate: string | null }, todayISO: string): boolean {
+  return task.isDone && task.dueDate !== null && daysBetween(task.dueDate, todayISO) <= 30;
+}
+
 /** Same rule for goals, whose tick day is kept per device (the goal records have no date field). */
 export function goalDoneForDay(isCompleted: boolean, doneOn: string | undefined, scopeISO: string): boolean {
   return isCompleted && doneOn === scopeISO;
@@ -351,7 +367,7 @@ export function buildPlanRows(input: {
         rawTitle: task.title,
         key,
         scopeISO,
-        done: doneForDay(task, scopeISO),
+        done: isEidKey(key) ? eidDone(task, todayISO) : doneForDay(task, scopeISO),
         window: note?.window ?? (key ? defaultWindows[key] : undefined) ?? windowFromTitle(task.title),
       };
     }),

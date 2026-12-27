@@ -6,6 +6,7 @@ import { LogIn, LogOut, UserPlus } from "lucide-react";
 import { getUserProfileAction, updateUserProfileAction } from "@/actions/planner";
 import { LUCIDE_STROKE } from "@/components/layout/nav-items";
 import { useAuth } from "@/components/providers/auth-provider";
+import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { Button } from "@/components/ui/button";
 import { Input, fieldClass } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -122,10 +123,10 @@ export function AccountScreen() {
           <span className="min-w-0 flex-1 truncate text-rp-muted">{user?.email}</span>
         </li>
         <li className={DIVIDER}>
-          <button type="button" onClick={handleLogout} disabled={isPending} className={cn(ROW, "text-destructive")}>
+          <FocusSafeButton type="button" onClick={handleLogout} disabled={isPending} className={cn(ROW, "text-destructive")}>
             <LogOut size={24} strokeWidth={LUCIDE_STROKE} aria-hidden className="shrink-0" />
             <span className="min-w-0 flex-1">{tAuth("logout")}</span>
-          </button>
+          </FocusSafeButton>
         </li>
       </ul>
 

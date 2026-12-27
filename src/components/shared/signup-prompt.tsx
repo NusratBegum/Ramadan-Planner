@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { LogIn, UserPlus } from "lucide-react";
+import { LoginIcon, UserAddIcon } from "@/components/icons/islamic-icons";
 
 interface SignupPromptProps {
   open: boolean;
@@ -31,13 +31,13 @@ export function SignupPrompt({ open, onClose }: SignupPromptProps) {
         <div className="flex flex-col gap-3 pt-2">
           <Button asChild size="lg">
             <Link href="/sign-up" onClick={onClose}>
-              <UserPlus className="h-4 w-4 mr-2" />
+              <UserAddIcon size={20} />
               {tAuth("signup")}
             </Link>
           </Button>
           <Button variant="outline" asChild size="lg">
             <Link href="/sign-in" onClick={onClose}>
-              <LogIn className="h-4 w-4 mr-2" />
+              <LoginIcon size={20} />
               {tAuth("login")}
             </Link>
           </Button>

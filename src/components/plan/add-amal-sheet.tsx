@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { Minus, Plus } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
+import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -135,7 +136,7 @@ function AmalForm({
   const barButton =
     "rp-row min-h-11 rounded-rp-sm px-1 text-rp-accent outline-none focus-visible:ring-2 focus-visible:ring-rp-focus disabled:opacity-40";
   const stepButton =
-    "flex h-8 w-[46px] items-center justify-center text-rp-ink outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rp-focus disabled:opacity-40";
+    "flex h-11 w-[46px] items-center justify-center text-rp-ink outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rp-focus disabled:opacity-40";
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-2">
@@ -144,9 +145,9 @@ function AmalForm({
           {t("cancel")}
         </button>
         <SheetTitle className="rp-headline text-center text-rp-ink">{editing ? t("editSheetTitle") : t("addSheetTitle")}</SheetTitle>
-        <button type="submit" disabled={!title.trim() || busy} className={cn(barButton, "justify-self-end font-semibold")}>
+        <FocusSafeButton type="submit" disabled={!title.trim() || busy} className={cn(barButton, "justify-self-end font-semibold")}>
           {editing ? t("save") : t("add")}
-        </button>
+        </FocusSafeButton>
       </div>
       <SheetDescription className="sr-only">{t("addSheetDescription")}</SheetDescription>
 
@@ -201,18 +202,18 @@ function AmalForm({
                 aria-describedby={`${ids}-target-hint`}
                 // Sized to its text so the unit sits right after the number (field-sizing is not in every browser yet).
                 style={{ width: `${(target || t("noTarget")).length * 0.7 + 0.6}em` }}
-                className="rp-row h-10 min-w-0 max-w-full rounded-rp-sm border-0 bg-transparent px-0 shadow-none"
+                className="rp-row h-11 min-w-0 max-w-full rounded-rp-sm border-0 bg-transparent px-0 shadow-none"
               />
               {validCount ? <span className="text-rp-muted">{t("timesUnit")}</span> : null}
             </span>
             <span className="flex shrink-0 items-center overflow-hidden rounded-rp-sm bg-rp-accent-tint">
-              <button type="button" aria-label={t("targetLess")} disabled={!validCount} onClick={() => step(-1)} className={stepButton}>
+              <FocusSafeButton type="button" aria-label={t("targetLess")} disabled={!validCount} onClick={() => step(-1)} className={stepButton}>
                 <Minus aria-hidden="true" className="size-5" strokeWidth={1.75} />
-              </button>
+              </FocusSafeButton>
               <span aria-hidden="true" className="h-4 w-px bg-rp-rule" />
-              <button type="button" aria-label={t("targetMore")} disabled={validCount >= 1000} onClick={() => step(1)} className={stepButton}>
+              <FocusSafeButton type="button" aria-label={t("targetMore")} disabled={validCount >= 1000} onClick={() => step(1)} className={stepButton}>
                 <Plus aria-hidden="true" className="size-5" strokeWidth={1.75} />
-              </button>
+              </FocusSafeButton>
             </span>
           </div>
         ) : null}
@@ -268,7 +269,7 @@ export function DeleteAmalSheet({
             <SheetTitle className="rp-small font-semibold text-rp-ink">{t("deleteConfirmTitle", { title: item?.title ?? "" })}</SheetTitle>
             <SheetDescription className="rp-caption text-rp-muted">{t("deleteConfirmBody")}</SheetDescription>
           </SheetHeader>
-          <button
+          <FocusSafeButton
             type="button"
             disabled={busy}
             onClick={async () => {
@@ -281,7 +282,7 @@ export function DeleteAmalSheet({
             className={cn(button, "border-t border-rp-rule text-destructive")}
           >
             {t("deleteItem")}
-          </button>
+          </FocusSafeButton>
         </div>
         <button type="button" onClick={() => onOpenChange(false)} className={cn(button, "rounded-rp-lg bg-rp-surface font-semibold text-rp-accent")}>
           {t("cancel")}

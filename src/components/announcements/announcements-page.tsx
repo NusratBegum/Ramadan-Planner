@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from "@/i18n/use-intl";
+import { Button } from "@/components/ui/button";
 import type { AnnouncementDTO } from "@/actions/announcements-schemas";
 
 /** The localized title/body: English falls back to Bengali when an announcement has no English text. */
@@ -8,15 +9,21 @@ export function announcementText(a: AnnouncementDTO, locale: string) {
 }
 
 /** /announcements: every active announcement, newest first (More → ঘোষণা). */
-export function AnnouncementsPage({ items }: { items: AnnouncementDTO[] | null }) {
+export function AnnouncementsPage({ items, onRetry }: { items: AnnouncementDTO[] | null; onRetry: () => void }) {
   const t = useTranslations("announcements");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const date = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bn-BD", { dateStyle: "long", timeZone: "Asia/Dhaka" });
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <h1 className="rp-large-title text-rp-ink">{t("title")}</h1>
       {items === null ? (
-        <p role="alert" className="rp-body text-rp-muted">{t("loadError")}</p>
+        <div className="flex flex-col items-start gap-3">
+          <p role="alert" className="rp-body text-rp-muted">{t("loadError")}</p>
+          <Button type="button" variant="soft" onClick={onRetry}>
+            {tCommon("retry")}
+          </Button>
+        </div>
       ) : items.length === 0 ? (
         <p className="rp-body rounded-rp-md bg-rp-surface p-5 text-rp-muted">{t("empty")}</p>
       ) : (

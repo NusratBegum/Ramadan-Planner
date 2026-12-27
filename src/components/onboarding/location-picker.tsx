@@ -19,6 +19,7 @@ import {
 import { searchCities, type CityResult } from "@/lib/geocoding";
 import { deviceTimeZone } from "@/components/today/use-home-timings";
 import { LUCIDE_STROKE } from "@/components/layout/nav-items";
+import { FocusSafeButton } from "@/components/ui/focus-safe-button";
 import { cn } from "@/lib/utils";
 
 type GeoStatus = "idle" | "locating" | "found" | "abroad" | "denied" | "unavailable";
@@ -355,7 +356,7 @@ export function LocationPickerFields({ picker, className }: { picker: LocationPi
       </div>
 
       <div className="flex flex-col gap-2">
-        <button
+        <FocusSafeButton
           type="button"
           onClick={picker.locate}
           disabled={geo === "locating"}
@@ -365,7 +366,7 @@ export function LocationPickerFields({ picker, className }: { picker: LocationPi
           <LocateFixed size={24} strokeWidth={LUCIDE_STROKE} aria-hidden className="shrink-0 text-rp-icon" />
           <span className="min-w-0 flex-1">{t("useLocation")}</span>
           <ChevronRight size={20} strokeWidth={LUCIDE_STROKE} aria-hidden className="shrink-0 text-rp-muted" />
-        </button>
+        </FocusSafeButton>
         <p id={statusId} role="status" aria-live="polite" className={cn("rp-small px-4 text-rp-muted", geo === "idle" && "sr-only")}>
           {geo === "idle" ? "" : geoText[geo]}
         </p>

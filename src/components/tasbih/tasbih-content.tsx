@@ -58,6 +58,7 @@ export function TasbihContent() {
   const [loadedKey, setLoadedKey] = useState<string | null>(storageKey);
   const [state, setState] = useState<TasbihState>(() => (storageKey ? readTasbihState(storageKey) : EMPTY_TASBIH));
   const [targetInput, setTargetInput] = useState(() => formatLocalizedNumber(state.target, locale));
+  const [targetInvalid, setTargetInvalid] = useState(false);
   /** The state before the last reset, so Undo can bring it back; gone with the next count. */
   const [beforeReset, setBeforeReset] = useState<TasbihState | null>(null);
   const [vibrate, setVibrate] = useStoredChoice(TASBIH_VIBRATE_KEY, ["1", "0"], "1");
@@ -108,13 +109,17 @@ export function TasbihContent() {
   const setTarget = (next: number) => {
     setState((s) => ({ ...s, target: next }));
     setTargetInput(formatLocalizedNumber(next, locale));
+    setTargetInvalid(false);
   };
 
   const applyTargetInput = () => {
     // Either digit set ("৩৩" or "33").
     const parsed = parseLocalizedNumber(targetInput);
     // A target below one (e.g. 0.5) would floor to 0 and auto count would never stop.
-    if (parsed === null || parsed < 1) return;
+    if (parsed === null || parsed < 1) {
+      setTargetInvalid(true);
+      return;
+    }
     setTarget(Math.floor(parsed));
   };
 
@@ -208,12 +213,22 @@ export function TasbihContent() {
               inputMode="numeric"
               autoComplete="off"
               value={targetInput}
-              onChange={(e) => setTargetInput(e.target.value)}
+              onChange={(e) => {
+                setTargetInput(e.target.value);
+                setTargetInvalid(false);
+              }}
+              aria-invalid={targetInvalid || undefined}
+              aria-describedby={targetInvalid ? "tasbih-target-error" : undefined}
               className={cn(fieldClass, "h-11 min-w-24 flex-1 text-end sm:w-24 sm:flex-none")}
             />
             <Button type="button" variant="soft" onClick={applyTargetInput}>
               {tTasbih("applyTarget")}
             </Button>
+            {targetInvalid ? (
+              <p id="tasbih-target-error" role="alert" className="rp-small basis-full text-destructive">
+                {tTasbih("targetInvalid")}
+              </p>
+            ) : null}
           </li>
           <li className={cn(DIVIDER, "flex items-center gap-3 px-4 py-2")}>
             <span className="min-w-0 flex-1">

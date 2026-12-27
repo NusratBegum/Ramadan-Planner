@@ -59,7 +59,8 @@ describe("placeSeed", () => {
     const city = locationFromCity({ name: "Paris", country_code: "FR", latitude: 48.85, longitude: 2.35, timezone: "Europe/Paris" })!;
     const t0 = Date.now();
     const seed = await placeSeed(request(city), "/today");
-    expect(seed.answers).toEqual({});
+    // The Ramadan status is worked out here and needs no source.
+    expect(Object.keys(seed.answers).filter((url) => !url.startsWith("/api/ramadan?"))).toEqual([]);
     expect(seed.settings?.place.label).toBe("Paris");
     expect(Date.now() - t0).toBeLessThan(SEED_LIMIT_MS + 500);
   });

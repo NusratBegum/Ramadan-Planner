@@ -30,11 +30,13 @@ export const Route = createFileRoute("/_app/sehri-iftar/$district")({
     const path = `/sehri-iftar/${district.id}`;
     const site = root?.siteUrl ?? "";
     const lang = locale === "en" ? "?lang=en" : "";
+    const title = fillMsg(msg(root, "timetablePage", "districtMetaTitle", name), values);
     const h = pageHead({
       matches,
-      title: fillMsg(msg(root, "timetablePage", "districtMetaTitle", name), values),
+      title,
       description: fillMsg(msg(root, "timetablePage", "districtMetaDescription"), values),
       canonicalPath: path,
+      image: { path: `/og/${district.id}.jpg`, alt: title },
       scripts: [
         {
           type: "application/ld+json",

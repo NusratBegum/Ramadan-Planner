@@ -10,6 +10,7 @@ import { PAUSE_KEY, parsePause } from "@/lib/pause";
 import { KHATAM_KEY } from "@/lib/khatam";
 
 const MONTH = { year: 1448, startISO: "2027-02-09", days: 30 };
+const LAST = { year: 1447, startISO: "2026-02-19", days: 30 };
 const state = vi.hoisted(() => ({
   season: null as unknown,
   today: "2027-02-20",
@@ -118,15 +119,15 @@ describe("MyRamadanPage during Ramadan", () => {
     expect(screen.getByTestId("share-recap")).toBeEnabled();
   });
 
-  it("keeps the reflection as the last day's journal, without losing the dua there", async () => {
+  it("keeps the reflection on roza 29, which every Ramadan has, without losing the dua there", async () => {
     state.season = { phase: "after", month: MONTH, day: null, daysLeft: null };
     state.today = "2027-03-20";
-    writeGuestDay("2027-03-10", { journal: { ...EMPTY_DAY.journal, myDua: "dua" } });
+    writeGuestDay("2027-03-09", { journal: { ...EMPTY_DAY.journal, myDua: "dua" } });
     show();
     const box = screen.getByRole("textbox");
     fireEvent.change(box, { target: { value: "Calm mornings" } });
     fireEvent.blur(box);
-    await waitFor(() => expect(readGuestDay("2027-03-10").journal).toMatchObject({ reflection: "Calm mornings", myDua: "dua" }));
+    await waitFor(() => expect(readGuestDay("2027-03-09").journal).toMatchObject({ reflection: "Calm mornings", myDua: "dua" }));
   });
 });
 
@@ -135,7 +136,7 @@ describe("MyRamadanPage signed in", () => {
     state.guest = false;
     state.logs.mockResolvedValue({
       ok: true,
-      data: [{ day: 2, prayers: { fajr: true }, quran: EMPTY_DAY.quran, checklist: [], journal: EMPTY_DAY.journal }],
+      data: [{ day: 30, date: "2027-02-10", prayers: { fajr: true }, quran: EMPTY_DAY.quran, checklist: [], journal: EMPTY_DAY.journal }],
     });
   });
 
@@ -161,7 +162,7 @@ describe("MyRamadanPage signed in", () => {
 
 describe("MyRamadanPage before Ramadan", () => {
   it("shows the days left and what to prepare instead of an empty grid", () => {
-    state.season = { phase: "before", month: MONTH, day: null, daysLeft: 20 };
+    state.season = { phase: "before", month: MONTH, previous: LAST, day: null, daysLeft: 20 };
     state.today = "2027-01-20";
     show();
     expect(screen.getByTestId("days-left")).toHaveTextContent("20 days until Ramadan");
@@ -171,7 +172,7 @@ describe("MyRamadanPage before Ramadan", () => {
   });
 
   it("shows a guest last Ramadan only while the device still has all of it", () => {
-    state.season = { phase: "before", month: MONTH, day: null, daysLeft: 20 };
+    state.season = { phase: "before", month: MONTH, previous: LAST, day: null, daysLeft: 20 };
     localStorage.setItem("rp_salah_2026-03-15", JSON.stringify({ fajr: true }));
     state.today = "2026-06-10"; // within 120 days of roza 1
     show();
