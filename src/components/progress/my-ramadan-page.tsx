@@ -26,7 +26,7 @@ import { PAUSE_EVENT, PAUSE_KEY, parsePause, pausedDates, setPausedDate, writePa
 import { lastReadHref } from "@/lib/quran-last-read";
 import { GUEST_HISTORY_DAYS } from "@/lib/local-history";
 import { dateOfRoza, daysBetween, recapOpen, type RamadanMonth, type RamadanSeason } from "@/lib/ramadan-month";
-import { moonToday, type MoonMonth } from "@/lib/moon";
+import { moonOfMonth, moonToday, type MoonMonth } from "@/lib/moon";
 import { cn } from "@/lib/utils";
 import { DayGrid } from "./day-grid";
 import { DaySheet, type AmalGroup } from "./day-sheet";
@@ -372,7 +372,7 @@ function BeforeRamadan({ season, last, moon }: { season: RamadanSeason; last: Ra
     <>
       <section className="rounded-rp-lg bg-rp-surface p-6 shadow-rp-soft" data-testid="days-left">
         <h2 className="rp-h1 text-rp-ink">{left > 0 ? t("startsIn", { n: n(left), count: left }) : t("startsToday")}</h2>
-        <p className="rp-small mt-2 text-rp-muted">{t(moon?.startConfirmed ? "startDateConfirmed" : "startDate", { date: formatDayMonth(season.month.startISO, locale) })}</p>
+        <p className="rp-small mt-2 text-rp-muted">{t(moonOfMonth(moon, season.month.startISO)?.startConfirmed ? "startDateConfirmed" : "startDate", { date: formatDayMonth(season.month.startISO, locale) })}</p>
         <p className="rp-row mt-4 text-rp-ink">{t("beforeBody")}</p>
       </section>
       <section aria-labelledby="prep" className="flex flex-col gap-3">

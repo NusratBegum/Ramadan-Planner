@@ -22,7 +22,7 @@ import { districtById, districtName, type District } from "@/lib/districts";
 import { Link } from "@/components/shared/link";
 import { ShareCardButton } from "@/components/prayer/share-card-button";
 import { MoonNotice } from "@/components/shared/moon-notice";
-import { moonToday } from "@/lib/moon";
+import { moonOfMonth, moonToday } from "@/lib/moon";
 import { usePlaceSeed } from "@/lib/place-seed";
 import { useStoredLocation } from "@/hooks/use-stored-location";
 import { useClockFormat } from "@/hooks/use-clock-format";
@@ -91,7 +91,8 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
   const range = dateRange(days);
   const duringRamadan = timetable ? isRamadanNow(days, todayISO) : false;
   const moon = timetable?.moon;
-  const moonSettled = Boolean(moon?.startConfirmed && moon.endConfirmed);
+  const shownMoon = moonOfMonth(moon, days[0] && ddmmyyyyToISO(days[0].gregorianDate));
+  const moonSettled = Boolean(shownMoon?.startConfirmed && shownMoon.endConfirmed);
   const calculated = days.filter((d) => d.calculated).map((d) => formatDayMonth(ddmmyyyyToISO(d.gregorianDate), locale));
   const source = calcSource(timetable?.calc, timetable?.source, false, timetable?.adjusted) ?? calcSource({ method: 1, school: 1 })!;
   // Shared links open the district's own page (its times show without choosing a place first).
@@ -112,7 +113,7 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
     sehri: { label: t("sehriEnds"), time: formatClock(cardDay.sehri, locale, clockFormat) },
     iftar: { label: t("iftar"), time: formatClock(cardDay.iftar, locale, clockFormat) },
     source,
-    note: (duringRamadan ? moon && moonToday(moon, todayISO).expected : !moon?.startConfirmed) ? tCard("moon") : "",
+    note: (duringRamadan ? moon && moonToday(moon, todayISO).expected : !shownMoon?.startConfirmed) ? tCard("moon") : "",
   };
 
   const rowLabels = useCallback(

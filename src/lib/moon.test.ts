@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { civilHijri, hijriOn, moonMonth, moonToday, ramadanOf, shiftDecisions, type MoonDecision } from "./moon";
+import { civilHijri, hijriOn, moonMonth, moonToday, ramadanOf, shiftDecisions, type MoonDecision, moonOfMonth } from "./moon";
 import { ramadanStatusFor } from "./ramadan-date";
 import { previousRamadan, ramadanSeason } from "./ramadan-month";
 
@@ -109,4 +109,10 @@ describe("the status and the month built on it", () => {
       expect(days).toBe(30);
     }
   });
+});
+
+it("a confirmed Ramadan says nothing about next year's, which the screens show right after Eid", () => {
+  const moon = { startISO: "2027-02-10", days: 29, startConfirmed: true, endConfirmed: true };
+  expect(moonOfMonth(moon, "2027-02-10")).toBe(moon);
+  expect(moonOfMonth(moon, "2028-01-29")).toBeUndefined();
 });

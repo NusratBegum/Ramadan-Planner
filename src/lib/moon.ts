@@ -97,6 +97,9 @@ export function moonMonth(dateISO: string, adjustment: number, decisions: readon
   return { ...month, startConfirmed: decided?.startConfirmed ?? false, endConfirmed: decided?.days != null };
 }
 
+/** What is confirmed about the month that starts on `startISO`: just after Eid the screens already show next year's. */
+export const moonOfMonth = (moon: MoonMonth | undefined, startISO: string | undefined) => (moon?.startISO === startISO ? moon : undefined);
+
 export interface MoonToday {
   /** The date's roza counted from the start: 0 or less before it, more than the month's days after it. */
   day: number;
