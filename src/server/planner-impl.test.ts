@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Prisma is mocked (no database): each test queues the model method results it needs and checks the calls.
 const m = vi.hoisted(() => ({
   prisma: {
-    dailyLog: { findFirst: vi.fn(), findMany: vi.fn(), upsert: vi.fn() },
+    dailyLog: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), updateManyAndReturn: vi.fn() },
     prayerGoal: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
     planTask: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
     reminderRule: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
@@ -55,19 +55,14 @@ beforeEach(() => {
 });
 
 /**
- * Data isolation: every Prisma call is keyed by USER (user_profiles by its primary key `id`, daily logs by the
- * (user, ramadan year, day) key, everything else by `userId`), every create carries USER, and nothing names OTHER.
+ * Data isolation: every Prisma call is keyed by USER (user_profiles by its primary key `id`, everything
+ * else by `userId`), every create carries USER, and nothing names OTHER.
  */
 afterEach(() => {
   for (const { model, name, args } of allCalls()) {
     const where = args.where as Record<string, unknown> | undefined;
     if (model === "userProfile") {
       expect(where?.id, `${model}.${name} where.id`).toBe(USER);
-    } else if (model === "dailyLog" && name !== "upsert") {
-      expect(where?.userId, `${model}.${name} where.userId`).toBe(USER);
-    } else if (model === "dailyLog") {
-      const key = where?.userId_ramadanYear_day as Record<string, unknown> | undefined;
-      expect(key?.userId, `${model}.${name} where key`).toBe(USER);
     } else if (where) {
       expect(where.userId, `${model}.${name} where.userId`).toBe(USER);
     }
@@ -132,8 +127,8 @@ describe("daily logs", () => {
 
   it("a day-1 save after Ramadan goes to the next Ramadan's row, never over this one's roza 1", async () => {
     m.prisma.dailyLog.findMany.mockResolvedValue([]);
-    m.prisma.dailyLog.upsert.mockResolvedValue(row);
-    const yearOf = (i: number) => m.prisma.dailyLog.upsert.mock.calls[i][0].where.userId_ramadanYear_day.ramadanYear;
+    m.prisma.dailyLog.create.mockResolvedValue(row);
+    const yearOf = (i: number) => m.prisma.dailyLog.create.mock.calls[i][0].data.ramadanYear;
     await saveDailyLogImpl(USER, { day: 1, logDate: "2027-03-20", prayers: { fajr: true } });
     expect(yearOf(0)).toBe(1449);
     // Before and in Ramadan, and a late last day by local moon sighting, nothing changes.
@@ -145,12 +140,12 @@ describe("daily logs", () => {
 
   it("noteAmal: adds or removes one title of the day's checklist", async () => {
     m.prisma.dailyLog.findFirst.mockResolvedValue(row);
-    m.prisma.dailyLog.findMany.mockResolvedValue([row]);
-    m.prisma.dailyLog.upsert.mockResolvedValue(row);
+    m.prisma.dailyLog.findMany.mockResolvedValue([{ ...row, ramadanYear: 1448 }]);
+    m.prisma.dailyLog.updateManyAndReturn.mockResolvedValue([row]);
     const tick = { day: 3, logDate: "2027-02-11", clerkId: "user_alice" };
     await noteAmalImpl(USER, { ...tick, title: "b", done: true });
     await noteAmalImpl(USER, { ...tick, title: "a", done: false });
-    expect(m.prisma.dailyLog.upsert.mock.calls.map((c) => c[0].update.checklist)).toEqual([["a", "b"], []]);
+    expect(m.prisma.dailyLog.updateManyAndReturn.mock.calls.map((c) => c[0].data.checklist)).toEqual([["a", "b"], []]);
   });
 
   it("noteAmal: a tick made in another account's session is refused before any query; a failed read never saves", async () => {
@@ -160,7 +155,7 @@ describe("daily logs", () => {
     expect(allCalls()).toHaveLength(0);
     m.prisma.dailyLog.findFirst.mockRejectedValue(DB_ERROR);
     await expect(noteAmalImpl(USER, { ...tick, clerkId: "user_alice" })).resolves.toEqual({ ok: false, error: "load_failed" });
-    expect(m.prisma.dailyLog.upsert).not.toHaveBeenCalled();
+    expect(allCalls().map((c) => c.name)).toEqual(["findFirst"]);
   });
 
   it("getDailyLog: without a date, uses today in the profile's time zone", async () => {
@@ -191,30 +186,24 @@ describe("daily logs", () => {
   });
 
   it("saveDailyLog: an update writes only the fields it carries (concurrent saves cannot undo each other)", async () => {
-    m.prisma.dailyLog.findFirst.mockResolvedValue({ ...row, ramadanYear: 1448 });
-    m.prisma.dailyLog.upsert.mockResolvedValue({ ...row, prayers: { fajr: true, isha: true } });
-    const result = await saveDailyLogImpl(USER, { day: 3, logDate: "2027-02-12", prayers: { fajr: true, isha: true } });
+    m.prisma.dailyLog.findMany.mockResolvedValue([{ ...row, ramadanYear: 1448 }]);
+    m.prisma.dailyLog.updateManyAndReturn.mockResolvedValue([{ ...row, prayers: { fajr: true, isha: true } }]);
+    const result = await saveDailyLogImpl(USER, { day: 3, logDate: "2027-02-11", prayers: { fajr: true, isha: true } });
     expect(result).toEqual({ ok: true, data: { ...dto, prayers: { fajr: true, isha: true } } });
-    const args = m.prisma.dailyLog.upsert.mock.calls[0][0];
-    expect(args.where).toEqual({ userId_ramadanYear_day: { userId: USER, ramadanYear: 1448, day: 3 } });
-    const logDate = new Date("2027-02-12T00:00:00.000Z");
-    expect(args.update).toEqual({ prayers: { fajr: true, isha: true }, logDate });
-    expect(args.create).toEqual({
-      userId: USER, ramadanYear: 1448, day: 3, logDate, prayers: { fajr: true, isha: true },
-      checklist: [], quranPara: 0, quranSurah: "", quranAyah: 0, quranPages: 0, journalText: "", myDua: "", dayTaskDone: false,
-    });
+    expect(m.prisma.dailyLog.updateManyAndReturn.mock.calls[0][0]).toMatchObject({ where: { id: "log-1", userId: USER, logDate: row.logDate } });
+    expect(m.prisma.dailyLog.updateManyAndReturn.mock.calls[0][0].data).toEqual({ prayers: { fajr: true, isha: true } });
   });
 
   it("saveDailyLog: a new row parses the quran counts and trims the surah", async () => {
     m.prisma.dailyLog.findMany.mockResolvedValue([]);
-    m.prisma.dailyLog.upsert.mockResolvedValue(row);
+    m.prisma.dailyLog.create.mockResolvedValue(row);
     await saveDailyLogImpl(USER, {
       day: 5,
       logDate: "2027-02-14",
       quran: { para: "3", surah: " Yasin ", ayah: "x", pages: "-4" },
       journal: { reflection: "ok", myDua: "rabbi" },
     });
-    expect(m.prisma.dailyLog.upsert.mock.calls[0][0].create).toMatchObject({
+    expect(m.prisma.dailyLog.create.mock.calls[0][0].data).toMatchObject({
       userId: USER,
       day: 5,
       quranPara: 3,
@@ -250,7 +239,7 @@ describe("daily logs", () => {
     expect(allCalls()).toHaveLength(0);
     // The limits themselves are allowed (taraweeh/tahajjud are tracked too).
     m.prisma.dailyLog.findMany.mockResolvedValue([]);
-    m.prisma.dailyLog.upsert.mockResolvedValue(row);
+    m.prisma.dailyLog.create.mockResolvedValue(row);
     const ok = await saveDailyLogImpl(USER, {
       day: 1,
       logDate: "2027-02-08",
@@ -263,7 +252,7 @@ describe("daily logs", () => {
 
   it("saveDailyLog: save_failed when Prisma throws", async () => {
     m.prisma.dailyLog.findMany.mockResolvedValue([]);
-    m.prisma.dailyLog.upsert.mockRejectedValue(DB_ERROR);
+    m.prisma.dailyLog.create.mockRejectedValue(DB_ERROR);
     await expect(saveDailyLogImpl(USER, { day: 4, logDate: "2027-02-11" })).resolves.toEqual({
       ok: false,
       error: "save_failed",

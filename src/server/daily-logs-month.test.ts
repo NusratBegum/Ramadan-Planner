@@ -5,29 +5,29 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Row = { userId: string; ramadanYear: number; day: number; logDate: Date } & Record<string, unknown>;
 const db = vi.hoisted(() => ({ rows: [] as Row[], clock: 0 }));
 vi.mock("@/lib/prisma", () => {
-  type Where = { userId: string; ramadanYear?: number; day?: number; logDate?: Date | { gte: Date; lte: Date } };
-  const find = (w: Where) =>
+  type Where = { id?: string; userId?: string; ramadanYear?: number; day?: number; logDate?: Date | { gte: Date; lte: Date }; OR?: Where[] };
+  const find = (w: Where): Row[] =>
     db.rows.filter(
       (r) =>
-        r.userId === w.userId &&
+        (w.id === undefined || r.id === w.id) &&
+        (w.userId === undefined || r.userId === w.userId) &&
+        (w.OR === undefined || w.OR.some((o) => find(o).includes(r))) &&
         (w.ramadanYear === undefined || r.ramadanYear === w.ramadanYear) &&
         (w.day === undefined || r.day === w.day) &&
         (w.logDate === undefined ||
           (w.logDate instanceof Date ? +r.logDate === +w.logDate : r.logDate >= w.logDate.gte && r.logDate <= w.logDate.lte)),
     );
   const dailyLog = {
-    findMany: async ({ where }: { where: Where }) => find(where).map((r) => ({ ...r })),
+    findMany: async ({ where }: { where: Where }) =>
+      find(where).sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt)).map((r) => ({ ...r })),
     findFirst: async ({ where }: { where: Where }) => find(where).sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt))[0] ?? null,
-    updateMany: async ({ where, data }: { where: Where; data: object }) => {
-      const hits = find(where);
-      for (const r of hits) Object.assign(r, data, { updatedAt: ++db.clock });
-      return { count: hits.length };
-    },
-    upsert: async ({ where, create, update }: { where: { userId_ramadanYear_day: Where }; create: Row; update: object }) => {
-      let r = find(where.userId_ramadanYear_day)[0];
-      if (r) Object.assign(r, update);
-      else db.rows.push((r = { id: "x", ...create }));
-      r.updatedAt = ++db.clock;
+    updateManyAndReturn: async ({ where, data }: { where: Where; data: object }) =>
+      find(where).map((r) => ({ ...Object.assign(r, data, { updatedAt: ++db.clock }) })),
+    create: async ({ data }: { data: Row }) => {
+      const taken = db.rows.some((r) => r.userId === data.userId && r.ramadanYear === data.ramadanYear && r.day === data.day);
+      if (taken) throw Object.assign(new Error("unique"), { code: "P2002" });
+      const r = { id: `log-${++db.clock}`, updatedAt: db.clock, ...data };
+      db.rows.push(r);
       return { ...r };
     },
   };
@@ -95,5 +95,25 @@ describe("a day whose number changes after it was noted", () => {
     const row = db.rows.find((r) => +r.logDate === Date.parse("2027-01-25T00:00:00Z"));
     expect(row).toMatchObject({ journalText: "both", prayers: { fajr: true } });
     expect(await read(1, "2026-12-20")).toBeUndefined(); // the oldest gave way
+  });
+
+  // Two devices, or two past days filled in quickly: neither may take the other's row.
+  const both = async () => {
+    const saves = await Promise.all([write(1, "2027-02-09", "private"), saveDailyLogImpl(USER, { day: 2, logDate: "2027-02-10", prayers: { fajr: true } })]);
+    expect(saves).toMatchObject([{ ok: true }, { ok: true }]);
+    expect(await read(1, "2027-02-09")).toBe("private");
+    expect(await read(2, "2027-02-10")).toBe("");
+    expect(db.rows.filter((r) => +r.logDate >= Date.parse("2027-02-09"))).toHaveLength(2);
+  };
+
+  it("two dates saved at once, each taking over an old row, stay apart", async () => {
+    for (let i = 0; i < 30; i++) await write(1, shiftISO("2026-12-20", i));
+    await both();
+  });
+
+  it("two dates saved at once that would take the same free place stay apart", async () => {
+    await write(1, "2027-01-20");
+    await write(2, "2027-01-21");
+    await both();
   });
 });

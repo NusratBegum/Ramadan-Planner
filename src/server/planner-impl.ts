@@ -155,36 +155,12 @@ export function placeForDate(
   return { day: oldest.day, replaces: oldest.logDate };
 }
 
-/** The row of a date, in whichever year and place it was first saved: what counts as roza 30 can become 1 Shawwal. */
-const rowOfDate = (userId: string, logDate: string) =>
-  prisma.dailyLog.findFirst({
-    where: { userId, logDate: dateColumn(logDate) },
-    orderBy: { updatedAt: "desc" },
-    select: { ...dailyLogSelect, ramadanYear: true },
-  });
-
 async function upsertDailyLog(
   userId: string,
   payload: z.infer<typeof saveDailyLogSchema>,
 ): Promise<ActionResult<DailyLogDTO>> {
   try {
-    const { logDate, ramadanYear: newYear } = await resolveLogDate(userId, payload.day, payload.logDate);
-    const existing = await rowOfDate(userId, logDate);
-    const ramadanYear = existing?.ramadanYear ?? newYear;
-    let day = existing?.day;
-    if (day === undefined) {
-      const rows = await prisma.dailyLog.findMany({ where: { userId, ramadanYear }, select: { day: true, logDate: true } });
-      const place = placeForDate(rows, payload.day);
-      day = place.day;
-      // Emptied only while it still holds the old date, so that of two saves at once the second keeps the first's part.
-      if (place.replaces) {
-        await prisma.dailyLog.updateMany({
-          where: { userId, ramadanYear, day, logDate: place.replaces },
-          data: { ...EMPTY_LOG_FIELDS, logDate: dateColumn(logDate) },
-        });
-      }
-    }
-
+    const { logDate, ramadanYear } = await resolveLogDate(userId, payload.day, payload.logDate);
     // Only the fields this save carries: an update never rewrites the others from a stale read, so two saves at
     // once (a prayer tick and the debounced Quran note, or two tabs) cannot undo each other.
     const sent = {
@@ -202,13 +178,36 @@ async function upsertDailyLog(
       ...(payload.dayTaskDone !== undefined ? { dayTaskDone: payload.dayTaskDone } : {}),
     };
 
-    const row = await prisma.dailyLog.upsert({
-      where: { userId_ramadanYear_day: { userId, ramadanYear, day } },
-      create: { userId, ramadanYear, day, ...EMPTY_LOG_FIELDS, ...sent, logDate: dateColumn(logDate) },
-      update: { ...sent, logDate: dateColumn(logDate) },
-      select: dailyLogSelect,
-    });
-    return { ok: true, data: normalizeDailyLog(row) };
+    const date = dateColumn(logDate);
+    const fresh = { ...EMPTY_LOG_FIELDS, ...sent, logDate: date };
+
+    // Each write names the date its row must still hold, so of two saves at once the loser looks again: it never takes
+    // the other's row. The date's own row counts in whichever year it was saved: roza 30 can turn out to be 1 Shawwal.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const rows = await prisma.dailyLog.findMany({
+        where: { userId, OR: [{ ramadanYear }, { logDate: date }] },
+        orderBy: { updatedAt: "desc" },
+        select: { id: true, ramadanYear: true, day: true, logDate: true },
+      });
+      const own = rows.find((r) => isoDay(r.logDate) === logDate);
+      const place = placeForDate(rows.filter((r) => r.ramadanYear === ramadanYear), payload.day);
+      if (own || place.replaces) {
+        const [row] = await prisma.dailyLog.updateManyAndReturn({
+          where: own ? { id: own.id, userId, logDate: date } : { userId, ramadanYear, day: place.day, logDate: place.replaces! },
+          data: own ? sent : fresh,
+          select: dailyLogSelect,
+        });
+        if (row) return { ok: true, data: normalizeDailyLog(row) };
+      } else {
+        try {
+          const row = await prisma.dailyLog.create({ data: { userId, ramadanYear, day: place.day, ...fresh }, select: dailyLogSelect });
+          return { ok: true, data: normalizeDailyLog(row) };
+        } catch (error) {
+          if ((error as { code?: string })?.code !== "P2002") throw error; // P2002: the place was taken meanwhile
+        }
+      }
+    }
+    throw new Error("the row kept changing");
   } catch (error) {
     return fail("saveDailyLog", error, "save_failed");
   }
@@ -227,7 +226,11 @@ export async function getDailyLogImpl(
 
   try {
     const { logDate } = await resolveLogDate(userId, parsed.data.day, parsed.data.date);
-    const row = await rowOfDate(userId, logDate);
+    const row = await prisma.dailyLog.findFirst({
+      where: { userId, logDate: dateColumn(logDate) },
+      orderBy: { updatedAt: "desc" },
+      select: dailyLogSelect,
+    });
     return { ok: true, data: row ? normalizeDailyLog(row) : null };
   } catch (error) {
     return fail("getDailyLog", error, "load_failed");
