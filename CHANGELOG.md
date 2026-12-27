@@ -10,7 +10,7 @@ The first public release: web (PWA), Android (Google Play) and iOS (App Store).
 ### Times
 - Sehri, iftar and the five prayers for all 64 districts of Bangladesh and cities worldwide, with the calculation method
   and source shown. For Ramadan 2027 the districts use the official Islamic Foundation Bangladesh 1448 AH timetable.
-- A public timetable page for each of the 64 districts, and a sehri and iftar picture to share.
+- A public timetable page for each of the 64 districts, found by typing its name in Bengali or English, and a sehri and iftar picture to share.
 - Your own place and times are in the page as it arrives, so Today and the timetable open fast on slow connections.
 - The 30-day Ramadan timetable with the three ashras, printable.
 - Fine-tune each prayer time by up to 30 minutes for your own mosque; the source line says when times are adjusted.
@@ -27,7 +27,7 @@ The first public release: web (PWA), Android (Google Play) and iOS (App Store).
 - Search the Quran by surah name, reference (2:255) or words in either translation; copy or share an ayah with its
   reference; Arabic text size, recitation speed, repeat and a sleep timer.
 - Sourced duas with search, favourites, copy and share; a tasbih with a bead ring, undo and daily totals; and a zakat
-  calculator.
+  calculator with a fitra calculator beside it. An Eid preparation checklist in the last ten days.
 - Qibla direction for your place, with a live compass on phones; worked out on the device.
 
 ### Reminders

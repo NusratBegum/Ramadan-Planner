@@ -63,6 +63,35 @@ test("desktop: the timetable has today's card and the controls beside the table;
   expect((await page.locator("[data-decade-panel]").first().boundingBox())!.width).toBeGreaterThan(1200);
 });
 
+test("320: the header shows the whole date, and segmented buttons are 44 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.route("**/api/timings?*", (r) =>
+    r.fulfill({
+      json: {
+        prayerTimes: { fajr: "05:02", sunrise: "06:18", dhuhr: "12:14", asr: "16:18", maghrib: "17:58", isha: "19:12", sehri: "04:57", iftar: "17:58" },
+        hijriDate: { day: "12", month: "Ramaḍān", year: "1448", monthAr: "رَمَضان", monthBn: "রমজান" },
+        timezone: "Asia/Dhaka",
+      },
+    }),
+  );
+  await visit(page, "/timetable");
+  const date = page.getByTestId("header-date");
+  await expect(date).not.toBeEmpty();
+  expect(await date.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  for (const b of await page.locator("[data-decade]").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("a button that disables itself keeps keyboard focus", async ({ page }) => {
+  await visit(page, "/tasbih");
+  await page.getByTestId("tasbih-counter").click();
+  const reset = page.getByRole("button", { name: "রিসেট", exact: true });
+  await reset.focus();
+  await page.keyboard.press("Enter");
+  await expect(reset).toBeDisabled();
+  await page.waitForTimeout(200);
+  await expect(reset).toBeFocused();
+});
+
 test("the text size setting changes the text, and 150% fits a 320 px phone", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ramadan-planner-font-size", "150"));
   await page.setViewportSize({ width: 390, height: 844 });

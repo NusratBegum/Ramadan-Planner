@@ -72,6 +72,10 @@ values (see `.github/workflows`). Never commit real keys.
    loading Clerk only when needed, a lighter Bengali font.
    Every year: when the Islamic Foundation publishes the next timetable, replace `src/lib/ifb-1448.ts` (its header says
    where the figures come from). Without it the app falls back to the calculated times.
+   Also run `node scripts/generate-brand-assets.mjs districts` with the new year in `scripts/brand/og-district.svg`.
+8. **Fitra rate**: when the Islamic Foundation announces the 1448 rate (late in February 2027, going by last year), put the
+   figures, the notice's address and its date in `ANNOUNCED_FITRA` (`src/lib/fitra.ts`). Until then `/zakat` says it is not
+   published and people type the rate they were given.
 9. Tag `v1.0.0` on `main` once the store builds are accepted.
 
 ## Pull requests
