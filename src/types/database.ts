@@ -1,4 +1,5 @@
 // Database types matching the Supabase schema
+import type { MoonMonth } from "@/lib/moon";
 
 export interface DailyContent {
     id: string;
@@ -219,4 +220,6 @@ export interface TimingData {
     calc?: { method: number; school: number; country?: string };
     /** The user's own minute corrections are in these times (src/lib/time-adjust.ts). Never sent by the server. */
     adjusted?: boolean;
+    /** Around Ramadan in Bangladesh: what is confirmed about its start and end. */
+    moon?: MoonMonth;
 }

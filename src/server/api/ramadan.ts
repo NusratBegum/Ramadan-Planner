@@ -2,7 +2,7 @@
 import "@tanstack/react-start/server-only";
 import { getRamadanStatus } from "@/lib/ramadan-date";
 import { getCountryCodeForCoordinates, getCountryCodeForTimezone } from "@/lib/hijri-offsets";
-import { guarded, isValidDateParam, isValidTimeZoneParam, json } from "./http";
+import { MOON_CACHE_CONTROL, guarded, isValidDateParam, isValidTimeZoneParam, json } from "./http";
 import { calcFromSearchParams } from "./calc-params";
 
 export const RAMADAN_CACHE_CONTROL = "public, max-age=300, s-maxage=3600, stale-while-revalidate=300";
@@ -50,7 +50,7 @@ async function run(request: Request): Promise<Response> {
       parsed.calc.hijriAdjust ?? 0,
       date ?? undefined,
     );
-    return json(status, { headers: { "Cache-Control": RAMADAN_CACHE_CONTROL } });
+    return json(status, { headers: { "Cache-Control": status.moon ? MOON_CACHE_CONTROL : RAMADAN_CACHE_CONTROL } });
   } catch (error) {
     console.error("Ramadan status error:", error);
     return json({ error: "Failed to fetch Ramadan status" }, { status: 502 });

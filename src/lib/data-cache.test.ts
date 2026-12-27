@@ -120,12 +120,20 @@ describe("staleness", () => {
     expect(isFresh(url, Date.parse("2027-02-22T01:00:00Z"))).toBe(false);
   });
 
-  it("the timetable is kept for the year, or until the day after its last row", () => {
+  it("the timetable is asked for again after a day (the moon can move it), or the day after its last row", () => {
     const now = Date.parse("2026-11-08T00:00:00Z");
     const days = [{ gregorianDate: "08-02-2027" }, { gregorianDate: "09-03-2027" }];
-    expect(new Date(staleAtFor("/api/ramadan-timetable?tz=UTC", { days }, now)).toISOString()).toBe("2027-01-01T00:00:00.000Z");
-    const during = Date.parse("2027-02-20T00:00:00Z");
+    expect(new Date(staleAtFor("/api/ramadan-timetable?tz=UTC", { days }, now)).toISOString()).toBe("2026-11-09T00:00:00.000Z");
+    const during = Date.parse("2027-03-09T12:00:00Z");
     expect(new Date(staleAtFor("/api/ramadan-timetable?tz=UTC", { days }, during)).toISOString()).toBe("2027-03-10T00:00:00.000Z");
+  });
+
+  it("around Ramadan in Bangladesh every answer is asked for again within minutes", () => {
+    const now = Date.parse("2027-02-08T12:00:00Z");
+    const moon = { startISO: "2027-02-09", days: 30, startConfirmed: false, endConfirmed: false };
+    for (const url of ["/api/timings?tz=Asia/Dhaka&date=2027-02-08", "/api/ramadan?tz=Asia/Dhaka&date=2027-02-08", "/api/ramadan-timetable?tz=Asia/Dhaka"]) {
+      expect(staleAtFor(url, { moon, days: [] }, now) - now, url).toBeLessThanOrEqual(5 * 60_000);
+    }
   });
 
   it("timetableUrl spells coordinates and calculation one way", () => {

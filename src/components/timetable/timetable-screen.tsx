@@ -21,6 +21,8 @@ import { screenTimetableUrl, timetableUrl, useCached } from "@/lib/data-cache";
 import { districtById, districtName, type District } from "@/lib/districts";
 import { Link } from "@/components/shared/link";
 import { ShareCardButton } from "@/components/prayer/share-card-button";
+import { MoonNotice } from "@/components/shared/moon-notice";
+import { moonToday } from "@/lib/moon";
 import { usePlaceSeed } from "@/lib/place-seed";
 import { useStoredLocation } from "@/hooks/use-stored-location";
 import { useClockFormat } from "@/hooks/use-clock-format";
@@ -36,6 +38,7 @@ import {
   defaultDecade,
   digits,
   formatClock,
+  formatDayMonth,
   formatRange,
   isRamadanNow,
   rowState,
@@ -87,6 +90,9 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
   const activeDecade = decade ?? (timetable ? defaultDecade(days, todayISO) : 0);
   const range = dateRange(days);
   const duringRamadan = timetable ? isRamadanNow(days, todayISO) : false;
+  const moon = timetable?.moon;
+  const moonSettled = Boolean(moon?.startConfirmed && moon.endConfirmed);
+  const calculated = days.filter((d) => d.calculated).map((d) => formatDayMonth(ddmmyyyyToISO(d.gregorianDate), locale));
   const source = calcSource(timetable?.calc, timetable?.source, false, timetable?.adjusted) ?? calcSource({ method: 1, school: 1 })!;
   // Shared links open the district's own page (its times show without choosing a place first).
   const path = useSyncExternalStore(
@@ -106,7 +112,7 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
     sehri: { label: t("sehriEnds"), time: formatClock(cardDay.sehri, locale, clockFormat) },
     iftar: { label: t("iftar"), time: formatClock(cardDay.iftar, locale, clockFormat) },
     source,
-    note: duringRamadan ? "" : tCard("moon"),
+    note: (duringRamadan ? moon && moonToday(moon, todayISO).expected : !moon?.startConfirmed) ? tCard("moon") : "",
   };
 
   const rowLabels = useCallback(
@@ -145,12 +151,13 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
         <h1 className="rp-large-title text-rp-ink print:text-black">{district ? t("districtTitle", { district: placeLabel!, year: digits(days[0]?.gregorianDate.slice(-4) ?? "", locale) }) : t("title")}</h1>
         {timetable && range ? (
           <p className="rp-small text-rp-muted print:text-black" data-testid="timetable-caption">
-            {t("caption", { location: placeLabel ?? timetable.location, range: formatRange(range, locale) })}
+            {t(moonSettled ? "captionConfirmed" : "caption", { location: placeLabel ?? timetable.location, range: formatRange(range, locale) })}
           </p>
         ) : null}
         {timetable && !duringRamadan ? <p className="rp-small text-rp-muted print:hidden">{t("nextRamadan")}</p> : null}
         <p className="hidden rp-small print:block">{timetable ? t("printHeading", { year: digits(timetable.hijriYear, locale) }) : null}</p>
       </div>
+      <MoonNotice moon={moon} todayISO={todayISO} />
 
       {status === "loading" ? (
         <div role="status" aria-label={t("loading")} className={COLUMNS}>
@@ -224,7 +231,8 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
 
             <p className="rp-caption rp-measure text-rp-muted print:max-w-none print:text-black">
               {t("tableNote")}{" "}
-              {t("source", { source })}
+              {t(moonSettled ? "sourceConfirmed" : "source", { source })}
+              {calculated.length > 0 ? <> {t("calculatedNote", { dates: calculated.join(", ") })}</> : null}
               <span className="print:hidden"> · </span>
               <ReportTimeLink source={source} />
             </p>

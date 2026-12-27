@@ -8,15 +8,17 @@ import {
   rememberTimings,
   type KnownTimings,
 } from "@/lib/auto-night";
+import { useTranslations } from "@/i18n/use-intl";
 import { hijriMonthLabel } from "@/lib/hijri-months";
 import { localizeAsciiDigits } from "@/lib/locale-number";
-import { getHijriOffsetForLocation, getHijriOffsetForTimezone } from "@/lib/hijri-offsets";
-import { localRamadanStatus, type RamadanStatus } from "@/lib/ramadan-date";
-import { ramadanSeason, type RamadanSeason } from "@/lib/ramadan-month";
+import { getCountryCodeForTimezone, getHijriOffsetForLocation, getHijriOffsetForTimezone } from "@/lib/hijri-offsets";
+import { ramadanStatusFor, type RamadanStatus } from "@/lib/ramadan-date";
+import { moonToday, shiftDecisions } from "@/lib/moon";
+import { previousRamadan, ramadanSeason, type RamadanMonth, type RamadanSeason } from "@/lib/ramadan-month";
 import { useLocalTodayISO } from "@/hooks/use-local-day";
 import { todayISOInZone } from "@/lib/prayer-phase";
 import { calcRequestParams, readHijriAdjust, readStoredLocation, subscribeStoredLocation } from "@/lib/user-location";
-import { fetchCached, useCached } from "@/lib/data-cache";
+import { fetchCached, lastMoonDecisions, useCached } from "@/lib/data-cache";
 import { deviceTimeZone, homeRequestUrls } from "@/components/today/use-home-timings";
 
 // Small, once-a-day data the app shell needs: the user's known prayer timings (Auto Night) and the Ramadan day
@@ -93,32 +95,47 @@ export function useKnownTimings(enabled: boolean): KnownTimings | null {
   return known;
 }
 
-/** Today's place in the Hijri year, or undefined while unknown. One cached request per local day. */
-function useRamadanStatus() {
-  // The URL carries today's date: any render after local midnight asks for the new day.
-  const url = useSyncExternalStore(subscribeStoredLocation, () => shellUrls().ramadan, () => null);
-  return useCached<Partial<RamadanStatus>>(url);
+/** The stored place's Hijri offset, without the person's own adjustment. */
+function placeOffset(): number {
+  const loc = readStoredLocation();
+  return loc?.country ? getHijriOffsetForLocation(loc.country) : getHijriOffsetForTimezone(loc?.tz ?? deviceTimeZone());
 }
 
 /**
- * The Ramadan ahead, the current one or the one just ended, with its dates; null while loading. From the same answer as
- * useRamadanDay. When that cannot be fetched (offline on a new day), the calendar worked out on the device stands in.
+ * Today's place in the Hijri year, or undefined while unknown. One cached request per local day. When it cannot be
+ * fetched (offline on a new day), the calendar worked out on the device stands in, with the last known moon decisions.
  */
-export function useRamadanSeason(): RamadanSeason | null {
-  const { data, error } = useRamadanStatus();
+export function useRamadanStatus(): Partial<RamadanStatus> | undefined {
+  // The URL carries today's date: any render after local midnight asks for the new day.
+  const url = useSyncExternalStore(subscribeStoredLocation, () => shellUrls().ramadan, () => null);
+  const { data, error } = useCached<Partial<RamadanStatus>>(url);
   const todayISO = useLocalTodayISO();
   return useMemo(() => {
-    if (!data && !error) return null;
+    if (data || !error) return data;
     const loc = readStoredLocation();
-    const place = loc?.country ? getHijriOffsetForLocation(loc.country) : getHijriOffsetForTimezone(loc?.tz ?? deviceTimeZone());
-    const adjustment = place + readHijriAdjust();
-    return ramadanSeason(data ?? localRamadanStatus(todayISO, adjustment), todayISO, adjustment);
+    const country = loc?.country ?? getCountryCodeForTimezone(loc?.tz ?? deviceTimeZone());
+    return ramadanStatusFor(country, todayISO, placeOffset(), readHijriAdjust(), lastMoonDecisions());
   }, [data, error, todayISO]);
+}
+
+/**
+ * The Ramadan ahead, the current one or the one just ended, with its dates, and the one before it; null while loading.
+ * From the same answer as useRamadanDay.
+ */
+export function useRamadanSeason(): (RamadanSeason & { previous: RamadanMonth }) | null {
+  const status = useRamadanStatus();
+  const todayISO = useLocalTodayISO();
+  return useMemo(() => {
+    if (!status) return null;
+    const adjust = readHijriAdjust();
+    const season = ramadanSeason(status, todayISO, placeOffset() + adjust);
+    return { ...season, previous: previousRamadan(season.month, shiftDecisions(status.decisions ?? [], adjust)) };
+  }, [status, todayISO]);
 }
 
 /** Current Ramadan day (1-30), or null outside Ramadan / while unknown. */
 export function useRamadanDay(): number | null {
-  const { data } = useRamadanStatus();
+  const data = useRamadanStatus();
   return data?.phase === "ramadan" && typeof data.currentDay === "number" && data.currentDay >= 1 && data.currentDay <= 30
     ? data.currentDay
     : null;
@@ -132,4 +149,11 @@ export function hijriLabel(data: Partial<RamadanStatus> | null | undefined, loca
   return localizeAsciiDigits(`${day} ${month} ${year}`, locale);
 }
 
-export const useHijriLabel = (locale: string) => hijriLabel(useRamadanStatus().data, locale);
+/** The same for today; says so when the date itself still waits for the moon. */
+export function useHijriLabel(locale: string): string | null {
+  const t = useTranslations("moon");
+  const status = useRamadanStatus();
+  const todayISO = useLocalTodayISO();
+  const label = hijriLabel(status, locale);
+  return label && status?.moon && moonToday(status.moon, todayISO).expected ? t("expectedDate", { date: label }) : label;
+}

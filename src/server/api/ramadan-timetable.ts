@@ -2,7 +2,7 @@
 import "@tanstack/react-start/server-only";
 import { fetchRamadanTimetable } from "@/lib/ramadan-timetable";
 import { DHAKA_DEFAULTS, locationLabelFromTimezone } from "@/lib/prayer-times";
-import { guarded, json } from "./http";
+import { MOON_CACHE_CONTROL, guarded, json } from "./http";
 import { TIMEZONE_DEFAULT_COORDS } from "./timezone-defaults";
 import { calcFromSearchParams } from "./calc-params";
 
@@ -50,7 +50,7 @@ async function run(request: Request): Promise<Response> {
 
   try {
     const timetable = await fetchRamadanTimetable(lat, lng, hijriYear, timezone, location, parsed.calc);
-    const cacheControl = timetable.source === "local" ? "public, max-age=60, s-maxage=300" : RAMADAN_TIMETABLE_CACHE_CONTROL;
+    const cacheControl = timetable.moon ? MOON_CACHE_CONTROL : timetable.source === "local" ? "public, max-age=60, s-maxage=300" : RAMADAN_TIMETABLE_CACHE_CONTROL;
     return json(timetable, { headers: { "Cache-Control": cacheControl } });
   } catch (error) {
     console.error("Ramadan timetable error:", error);

@@ -26,6 +26,7 @@ vi.mock("@/lib/user-location", () => ({
 vi.mock("@/lib/data-cache", () => ({
   fetchCached: mocks.fetchCached,
   peekCached: mocks.peekCached,
+  useMoonRefresh: () => {},
 }));
 vi.mock("@/lib/auto-night", () => ({
   readKnownTimings: mocks.readKnownTimings,

@@ -40,6 +40,25 @@ model DailyContent {
   @@schema("public")
 }
 
+/// The founder's moon decisions per country and Hijri year (migration 016). Read through src/server/moon-decisions.ts.
+model RamadanDates {
+  countryCode    String   @map("country_code")
+  hijriYear      Int      @map("hijri_year")
+  /// Roza 1.
+  startDate      DateTime @map("start_date") @db.Date
+  /// False: a corrected expected date, still waiting for the moon.
+  startConfirmed Boolean  @default(false) @map("start_confirmed")
+  /// 29 or 30; null until the end is confirmed.
+  totalDays      Int?     @map("total_days")
+  /// App user id of the admin who saved it.
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@id([countryCode, hijriYear])
+  @@map("ramadan_dates")
+  @@schema("public")
+}
+
 model UserProfile {
   id                String             @id @db.Uuid
   displayName       String             @default("") @map("display_name")

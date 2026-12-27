@@ -117,6 +117,14 @@ describe("GET /api/ramadan", () => {
     expect(m.getRamadanStatus).toHaveBeenCalledWith("Asia/Dhaka", "BD", { latitude: 23.8, longitude: 90.4 }, 0, undefined);
   });
 
+  it("around Ramadan in Bangladesh no cache keeps an answer longer than a minute", async () => {
+    m.getRamadanStatus.mockResolvedValueOnce({ moon: {} });
+    m.fetchRamadanTimetable.mockResolvedValueOnce({ days: [], moon: {} });
+    for (const res of [await handleRamadan(req("/api/ramadan")), await handleRamadanTimetable(req("/api/ramadan-timetable"))]) {
+      expect(res.headers.get("Cache-Control")).toBe("public, max-age=60, s-maxage=60");
+    }
+  });
+
   it("no coordinates -> undefined; 502 on failure", async () => {
     m.getRamadanStatus.mockResolvedValueOnce({});
     await handleRamadan(req("/api/ramadan"));

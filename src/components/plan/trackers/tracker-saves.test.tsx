@@ -20,6 +20,7 @@ import { SalahTracker } from "./salah-tracker";
 const log = (over: Partial<DailyLogDTO> = {}): DailyLogDTO => ({
   id: "log-1",
   day: 5,
+  date: "2027-02-13",
   prayers: {},
   quran: { para: "", surah: "", ayah: "", pages: "" },
   checklist: [],

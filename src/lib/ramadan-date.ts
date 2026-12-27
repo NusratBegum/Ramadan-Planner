@@ -1,22 +1,32 @@
 /**
  * Ramadan Date Intelligence Service
  *
- * Uses AlAdhan Hijri Calendar API to determine:
+ * Worked out here, without a request: the civil Hijri calendar (the one AlAdhan's MATHEMATICAL method uses; the two
+ * agreed on all 243 days compared, 2026 to 2030), moved by the place's offset and by the founder's moon decision:
  * - Whether today is Ramadan, pre-Ramadan, or post-Ramadan
  * - The current Ramadan day (1-30) if during Ramadan
  * - Days until Ramadan starts (if pre-Ramadan)
  * - Ramadan start/end Gregorian dates for the current Hijri year
  */
 
-const ALADHAN_BASE = "https://api.aladhan.com/v1";
-
-import { cachedFetch } from "@/lib/ttl-cache";
 import {
     getCountryCodeForTimezone,
     getHijriOffsetForCoordinates,
     getHijriOffsetForLocation,
     getHijriOffsetForTimezone,
 } from "./hijri-offsets";
+import { shiftISO } from "./local-day";
+import { loadMoonDecisions } from "./moon-decisions";
+import {
+    MOON_COUNTRY,
+    daysBetween,
+    hijriOn,
+    moonMonth,
+    ramadanOf,
+    shiftDecisions,
+    type MoonDecision,
+    type MoonMonth,
+} from "./moon";
 
 const HIJRI_MONTHS_EN: Record<number, string> = {
     1: "Muharram",
@@ -32,19 +42,6 @@ const HIJRI_MONTHS_EN: Record<number, string> = {
     11: "Dhu al-Qi'dah",
     12: "Dhu al-Hijjah",
 };
-
-function normalizeHijriMonthName(name: string | undefined, monthNumber: number): string {
-    const fallback = HIJRI_MONTHS_EN[monthNumber] ?? "Ramadan";
-    if (!name || typeof name !== "string") return fallback;
-
-    const cleaned = name
-        .normalize("NFKD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[’ʻ`]/g, "'")
-        .trim();
-
-    return cleaned || fallback;
-}
 
 // ── Types ─────────────────────────────────────────────
 export type RamadanPhase = "pre-ramadan" | "ramadan" | "post-ramadan";
@@ -66,56 +63,14 @@ export interface RamadanStatus {
     hijriYear: string;
     /** Total days of Ramadan (29 or 30) */
     ramadanTotalDays: number | null;
-}
-
-// ── Cache ─────────────────────────────────────────────
-const cache = new Map<string, { data: RamadanStatus; expiresAt: number }>();
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
-
-// ── AlAdhan API response types ────────────────────────
-interface HijriCalendarDay {
-    gregorian: {
-        date: string; // DD-MM-YYYY
-        day: string;
-        month: { number: number; en: string };
-        year: string;
-    };
-    hijri: {
-        date: string;
-        day: string;
-        month: { number: number; en: string; ar: string };
-        year: string;
-    };
-}
-
-interface GToHResponse {
-    code: number;
-    data: {
-        hijri: {
-            date: string;
-            day: string;
-            month: { number: number; en: string; ar: string };
-            year: string;
-        };
-        gregorian: {
-            date: string;
-            day: string;
-            month: { number: number; en: string };
-            year: string;
-        };
-    };
-}
-
-interface HijriCalendarResponse {
-    code: number;
-    data: HijriCalendarDay[];
+    /** Around Ramadan in Bangladesh: what is confirmed about its start and end (moonToday says what that means today). */
+    moon?: MoonMonth;
+    /** The founder's decisions as stored, so a device without a network can go on counting with them. */
+    decisions?: MoonDecision[];
 }
 
 // ── Core function ─────────────────────────────────────
-/**
- * Get the current Ramadan status for a given timezone.
- * Uses AlAdhan API to convert today's date to Hijri, then determines phase.
- */
+/** The Ramadan status for a place and date, with the founder's moon decisions. */
 export async function getRamadanStatus(
     timezone: string = "Asia/Dhaka",
     countryCode?: string,
@@ -125,236 +80,14 @@ export async function getRamadanStatus(
     /** The date asked about (YYYY-MM-DD); today in `timezone` unless given. */
     dateISO = todayKey(timezone),
 ): Promise<RamadanStatus> {
-    const resolvedCountry = (countryCode ?? getCountryCodeForTimezone(timezone))?.toUpperCase();
+    const country = (countryCode ?? getCountryCodeForTimezone(timezone))?.toUpperCase();
     // A known country (the stored location's) gives its offset; otherwise the coordinates, then the zone.
     const placeAdj = countryCode
         ? getHijriOffsetForLocation(countryCode)
         : coordinates
             ? getHijriOffsetForCoordinates(coordinates.latitude, coordinates.longitude)
             : getHijriOffsetForTimezone(timezone);
-    const adj = placeAdj + hijriAdjust;
-    const coordsKey = coordinates
-        ? `${coordinates.latitude.toFixed(2)},${coordinates.longitude.toFixed(2)}`
-        : "NA";
-    const cacheKey = `ramadan-${timezone}-${resolvedCountry ?? "NA"}-coords:${coordsKey}-adj:${adj}-${dateISO}`;
-    const cached = cache.get(cacheKey);
-    if (cached && Date.now() < cached.expiresAt) {
-        return cached.data;
-    }
-
-    try {
-        // Step 1: Get the Hijri date (AlAdhan takes DD-MM-YYYY)
-        const gToHUrl = `${ALADHAN_BASE}/gToH/${dateISO.split("-").reverse().join("-")}?calendarMethod=MATHEMATICAL&adjustment=${adj}`;
-        const hijriRes = await cachedFetch(gToHUrl, 86400);
-
-        if (!hijriRes.ok) {
-            throw new Error(`AlAdhan gToH error: ${hijriRes.status}`);
-        }
-
-        const hijriJson: GToHResponse = await hijriRes.json();
-        if (hijriJson.code !== 200) {
-            throw new Error(`AlAdhan gToH returned code ${hijriJson.code}`);
-        }
-
-        const { hijri } = hijriJson.data;
-        const hijriMonth = hijri.month.number;
-        const hijriDay = parseInt(hijri.day, 10);
-        const hijriYear = hijri.year;
-
-        let status: RamadanStatus;
-
-        if (hijriMonth === 9) {
-            // We're IN Ramadan
-            const ramadanDates = await getRamadanGregorianDates(
-                hijriYear,
-                adj,
-            );
-            status = {
-                phase: "ramadan",
-                currentDay: hijriDay,
-                daysUntil: null,
-                ramadanStartGregorian: ramadanDates.start,
-                ramadanEndGregorian: ramadanDates.end,
-                hijriMonth,
-                hijriMonthName: normalizeHijriMonthName(hijri.month.en, hijriMonth),
-                hijriDay: hijri.day,
-                hijriYear,
-                ramadanTotalDays: ramadanDates.totalDays,
-            };
-        } else if (
-            hijriMonth < 9 ||
-            (hijriMonth === 8 && hijriDay <= 30)
-        ) {
-            // Pre-Ramadan: calculate days until Ramadan 1
-            const daysUntil = await calculateDaysUntilRamadan(
-                hijriMonth,
-                hijriDay,
-                hijriYear,
-                dateISO,
-                adj,
-            );
-            const ramadanDates = await getRamadanGregorianDates(
-                hijriYear,
-                adj,
-            );
-            status = {
-                phase: "pre-ramadan",
-                currentDay: null,
-                daysUntil,
-                ramadanStartGregorian: ramadanDates.start,
-                ramadanEndGregorian: ramadanDates.end,
-                hijriMonth,
-                hijriMonthName: normalizeHijriMonthName(hijri.month.en, hijriMonth),
-                hijriDay: hijri.day,
-                hijriYear,
-                ramadanTotalDays: ramadanDates.totalDays,
-            };
-        } else {
-            // Post-Ramadan (month 10-12)
-            status = {
-                phase: "post-ramadan",
-                currentDay: null,
-                daysUntil: null,
-                ramadanStartGregorian: null,
-                ramadanEndGregorian: null,
-                hijriMonth,
-                hijriMonthName: normalizeHijriMonthName(hijri.month.en, hijriMonth),
-                hijriDay: hijri.day,
-                hijriYear,
-                ramadanTotalDays: null,
-            };
-        }
-
-        if (cache.size >= 500) cache.clear();
-        cache.set(cacheKey, { data: status, expiresAt: Date.now() + CACHE_TTL_MS });
-        return status;
-    } catch (error) {
-        console.error("Ramadan status fetch error:", error);
-        return localRamadanStatus(dateISO, adj);
-    }
-}
-
-// ── Get Ramadan start/end Gregorian dates ─────────────
-async function getRamadanGregorianDates(
-    hijriYear: string,
-    adjustment: number,
-): Promise<{ start: string; end: string; totalDays: number }> {
-    try {
-        // AlAdhan shifts the Gregorian result here but the Hijri date in gToH
-        // and /calendar, so the sign flips: -1 (BD) must start Ramadan a day
-        // later, as the timetable does.
-        const hToGUrl = `${ALADHAN_BASE}/hToGCalendar/9/${hijriYear}?calendarMethod=MATHEMATICAL&adjustment=${-adjustment}`;
-        // Try hToGCalendar first
-        const res = await cachedFetch(hToGUrl, 604800); // 7 days
-
-        if (res.ok) {
-            const json: HijriCalendarResponse = await res.json();
-            if (json.code === 200 && json.data.length) {
-                const days = json.data;
-                return {
-                    start: days[0].gregorian.date,
-                    end: days[days.length - 1].gregorian.date,
-                    totalDays: days.length,
-                };
-            }
-        }
-
-        // Fallback: scan Gregorian calendar for the current year
-        // and find Ramadan days by checking Hijri month 9
-        return await getRamadanDatesFromGregorian(adjustment);
-    } catch {
-        return await getRamadanDatesFromGregorian(adjustment);
-    }
-}
-
-/**
- * Fallback: scan Gregorian months to find Ramadan start/end dates.
- * Uses the more reliable /v1/calendar endpoint.
- */
-async function getRamadanDatesFromGregorian(adjustment: number): Promise<{
-    start: string;
-    end: string;
-    totalDays: number;
-}> {
-    try {
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = now.getMonth() + 1; // 1-indexed
-
-        // Scan current month ± 1 to find Ramadan days
-        const monthsToCheck = [month - 1, month, month + 1].filter(
-            (m) => m >= 1 && m <= 12
-        );
-
-        const allRamadanDays: Array<{ gregDate: string }> = [];
-
-        for (const m of monthsToCheck) {
-            const res = await cachedFetch(
-                `${ALADHAN_BASE}/calendar/${year}/${m}?latitude=23.8103&longitude=90.4125&method=1&calendarMethod=MATHEMATICAL&adjustment=${adjustment}`,
-                604800,
-            );
-            if (!res.ok) continue;
-
-            const json = await res.json();
-            if (json.code !== 200 || !json.data) continue;
-
-            for (const day of json.data) {
-                if (day.date?.hijri?.month?.number === 9) {
-                    allRamadanDays.push({
-                        gregDate: day.date.gregorian.date,
-                    });
-                }
-            }
-        }
-
-        if (allRamadanDays.length > 0) {
-            return {
-                start: allRamadanDays[0].gregDate,
-                end: allRamadanDays[allRamadanDays.length - 1].gregDate,
-                totalDays: allRamadanDays.length,
-            };
-        }
-    } catch {
-        // fall through
-    }
-
-    return {
-        start: null as unknown as string,
-        end: null as unknown as string,
-        totalDays: 30,
-    };
-}
-
-// ── Calculate days until Ramadan ──────────────────────
-async function calculateDaysUntilRamadan(
-    currentHijriMonth: number,
-    currentHijriDay: number,
-    hijriYear: string,
-    dateISO: string,
-    adjustment: number,
-): Promise<number> {
-    try {
-        // Get the Gregorian date of Ramadan 1
-        const ramadanDates = await getRamadanGregorianDates(hijriYear, adjustment);
-        if (!ramadanDates.start) return 0;
-
-        // Parse DD-MM-YYYY
-        const [dd, mm, yyyy] = ramadanDates.start.split("-").map(Number);
-        const ramadanStart = new Date(yyyy, mm - 1, dd);
-
-        const [y, m, d] = dateISO.split("-").map(Number);
-        const todayDate = new Date(y, m - 1, d);
-
-        const diffMs = ramadanStart.getTime() - todayDate.getTime();
-        const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-
-        return Math.max(0, diffDays);
-    } catch {
-        // Rough estimate based on Hijri months
-        const monthsLeft = 9 - currentHijriMonth - 1;
-        const daysInCurrentMonth = 30 - currentHijriDay;
-        return monthsLeft * 29.5 + daysInCurrentMonth;
-    }
+    return ramadanStatusFor(country, dateISO, placeAdj, hijriAdjust, await loadMoonDecisions(country));
 }
 
 // ── Helpers ───────────────────────────────────────────
@@ -363,57 +96,44 @@ function todayKey(timezone: string): string {
     return now.toLocaleDateString("en-CA", { timeZone: timezone }); // YYYY-MM-DD
 }
 
-const CIVIL_HIJRI = new Intl.DateTimeFormat("en-u-ca-islamic-civil-nu-latn", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "numeric",
-    year: "numeric",
-});
-
-/** The civil Hijri date of a calendar date, moved by `shift` days. */
-export function civilHijri(dateISO: string, shift: number): { day: number; month: number; year: number } {
-    const parts = CIVIL_HIJRI.formatToParts(Date.parse(`${dateISO}T12:00:00Z`) + shift * 86_400_000);
-    const value = (type: string) => Number.parseInt(parts.find((p) => p.type === type)?.value ?? "", 10);
-    return { day: value("day"), month: value("month"), year: value("year") };
+/** The status with everything given: the same on the server and on a device without a network. */
+export function ramadanStatusFor(
+    country: string | undefined,
+    dateISO: string,
+    placeOffset: number,
+    hijriAdjust: number,
+    decisions: MoonDecision[],
+): RamadanStatus {
+    const adjustment = placeOffset + hijriAdjust;
+    if (country?.toUpperCase() !== MOON_COUNTRY) return localRamadanStatus(dateISO, adjustment);
+    const own = shiftDecisions(decisions, hijriAdjust);
+    const moon = moonMonth(dateISO, adjustment, own);
+    return {
+        ...localRamadanStatus(dateISO, adjustment, own),
+        ...(moon ? { moon } : {}),
+        ...(decisions.length > 0 ? { decisions } : {}),
+    };
 }
 
-/**
- * The status without the network, for when AlAdhan cannot answer. The civil Islamic calendar is the one AlAdhan's
- * MATHEMATICAL method uses (the two agreed on all 243 days compared, 2026 to 2030), so the answer does not change
- * when the source comes back.
- */
-export function localRamadanStatus(todayISO: string, adjustment: number): RamadanStatus {
-    const DAY = 86_400_000;
-    const today = Date.parse(`${todayISO}T12:00:00Z`);
-    const hijriOf = (offset: number) => civilHijri(todayISO, offset + adjustment);
-    const gregorian = (offset: number) => new Date(today + offset * DAY).toISOString().slice(0, 10).split("-").reverse().join("-");
-
-    const { day, month, year } = hijriOf(0);
+/** The status on the civil calendar moved by `adjustment`, with `decisions` (already moved by the person's own part of it). */
+export function localRamadanStatus(todayISO: string, adjustment: number, decisions: readonly MoonDecision[] = []): RamadanStatus {
+    const { day, month, year } = hijriOn(todayISO, adjustment, decisions);
     const phase = month === 9 ? "ramadan" : month < 9 ? "pre-ramadan" : "post-ramadan";
-    const status: RamadanStatus = {
+    const { startISO, days } = ramadanOf(year, adjustment, decisions);
+    const gregorian = (iso: string) => iso.split("-").reverse().join("-");
+    // Afterwards the calendar tells the month again, unless a decision moved it.
+    const known = phase !== "post-ramadan" || decisions.some((d) => d.year === year);
+    return {
         phase,
         currentDay: month === 9 ? day : null,
-        daysUntil: null,
-        ramadanStartGregorian: null,
-        ramadanEndGregorian: null,
+        daysUntil: phase === "pre-ramadan" ? daysBetween(todayISO, startISO) : null,
+        ramadanStartGregorian: known ? gregorian(startISO) : null,
+        ramadanEndGregorian: known ? gregorian(shiftISO(startISO, days - 1)) : null,
         hijriMonth: month,
-        hijriMonthName: normalizeHijriMonthName(undefined, month),
+        hijriMonthName: HIJRI_MONTHS_EN[month],
         hijriDay: String(day),
         hijriYear: String(year),
-        ramadanTotalDays: null,
-    };
-    if (phase === "post-ramadan") return status;
-
-    let start = month === 9 ? 1 - day : 0;
-    while (hijriOf(start).month !== 9) start++;
-    let end = start;
-    while (hijriOf(end + 1).month === 9) end++;
-    return {
-        ...status,
-        daysUntil: phase === "pre-ramadan" ? start : null,
-        ramadanStartGregorian: gregorian(start),
-        ramadanEndGregorian: gregorian(end),
-        ramadanTotalDays: end - start + 1,
+        ramadanTotalDays: known ? days : null,
     };
 }
 

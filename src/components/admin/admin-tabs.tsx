@@ -6,6 +6,7 @@ const TABS = [
   { href: "/admin", labelKey: "overview" },
   { href: "/admin/announcements", labelKey: "announcements" },
   { href: "/admin/daily-content", labelKey: "dailyContent" },
+  { href: "/admin/ramadan", labelKey: "ramadan" },
 ] as const;
 
 export function AdminTabs({ current }: { current: (typeof TABS)[number]["href"] }) {

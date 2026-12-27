@@ -8,6 +8,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod";
 import { DISTRICTS, normalizeDistrictQuery } from "@/lib/districts";
 import { searchCities } from "@/lib/geocoding";
+import { moonToday } from "@/lib/moon";
 import { fetchPrayerTimes, todayDateString } from "@/lib/prayer-times";
 import { fetchRamadanTimetable } from "@/lib/ramadan-timetable";
 import { CANONICAL_APP_URL, isValidDateParam } from "./api/http";
@@ -75,7 +76,7 @@ async function prayerTimes(input: { place: string; date?: string }) {
     place: place.name,
     timezone: place.timezone,
     date: flipDate(date),
-    hijriDate: `${day} ${month} ${year}`,
+    hijriDate: `${day} ${month} ${year}${data.moon && moonToday(data.moon, flipDate(date)).expected ? " (expected, waiting for the moon sighting)" : ""}`,
     sehriEnds: sehri,
     iftar,
     prayers,
@@ -92,7 +93,12 @@ async function ramadanTimetable(input: { place: string }) {
     place: place.name,
     timezone: place.timezone,
     hijriYear: t.hijriYear,
-    note: "Dates are expected; Ramadan starts when the moon is sighted, which can move them by a day.",
+    note:
+      t.moon?.startConfirmed && t.moon.endConfirmed
+        ? "The start and the end are confirmed."
+        : t.moon?.startConfirmed
+          ? "The start is confirmed. Ramadan has 29 or 30 days: the last day depends on the moon sighting."
+          : "Dates are expected; Ramadan starts when the moon is sighted, which can move them by a day.",
     days: t.days.map((d) => ({ day: d.day, date: flipDate(d.gregorianDate), sehriEnds: d.sehri, fajr: d.fajr, iftar: d.iftar })),
     source: sourceName(t.source),
     url: `${CANONICAL_APP_URL}/timetable?lang=en`,
