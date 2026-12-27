@@ -67,6 +67,15 @@ Founder's decision, 27 December: not 17 January, everything the team can do is f
 
 ### Beta 30 December to 1 January, web launch 2 January
 
+**Gate (founder's decision, 27 December): nobody outside the team is invited until the web app and the mobile app both pass this list.**
+
+- [ ] Release 3 live and checked; no open crash in Sentry
+- [ ] Real account on the live site: sign up, sign in, sync on two devices, sign out, delete (needs the Clerk key)
+- [ ] A reminder arrives on a real phone, on time, with the app closed
+- [ ] Android app installed on a real phone: opens without the browser bar, sign-in, reminder, offline, Back button
+- [ ] iPhone app on a real iPhone: the same, with its own reminders or clearly without them (needs the Mac and the Apple account)
+- [ ] Every main screen looked at on a phone and a desktop, bn and en, light and dark
+
 10 to 30 real people use it for three days; fix what they hit. Then watch real use through January. From 1 February only fixes ship.
 
 ### During and after Ramadan
