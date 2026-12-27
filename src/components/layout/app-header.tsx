@@ -99,7 +99,7 @@ export function AppHeader() {
       <div className="mx-auto flex min-h-14 max-w-[688px] items-center pt-2 pr-1.5 pl-4 medium:pl-6 medium:pr-4 regular:hidden">
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Reserve the date line before mount so the layout does not shift. */}
-          <p className="rp-caption min-h-5 truncate text-rp-muted" data-testid="header-date">
+          <p className="rp-caption min-h-5 text-rp-muted max-[374px]:min-h-9" data-testid="header-date">
             {dateLine}
           </p>
           {titleKey ? (

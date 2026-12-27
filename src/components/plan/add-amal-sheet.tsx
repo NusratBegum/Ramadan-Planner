@@ -136,7 +136,7 @@ function AmalForm({
   const barButton =
     "rp-row min-h-11 rounded-rp-sm px-1 text-rp-accent outline-none focus-visible:ring-2 focus-visible:ring-rp-focus disabled:opacity-40";
   const stepButton =
-    "flex h-8 w-[46px] items-center justify-center text-rp-ink outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rp-focus disabled:opacity-40";
+    "flex h-11 w-[46px] items-center justify-center text-rp-ink outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rp-focus disabled:opacity-40";
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-2">
@@ -202,7 +202,7 @@ function AmalForm({
                 aria-describedby={`${ids}-target-hint`}
                 // Sized to its text so the unit sits right after the number (field-sizing is not in every browser yet).
                 style={{ width: `${(target || t("noTarget")).length * 0.7 + 0.6}em` }}
-                className="rp-row h-10 min-w-0 max-w-full rounded-rp-sm border-0 bg-transparent px-0 shadow-none"
+                className="rp-row h-11 min-w-0 max-w-full rounded-rp-sm border-0 bg-transparent px-0 shadow-none"
               />
               {validCount ? <span className="text-rp-muted">{t("timesUnit")}</span> : null}
             </span>

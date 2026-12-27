@@ -50,7 +50,7 @@ export function LanguageSegmented({ className }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label={t("language")}
-      className={cn("inline-grid h-11 grid-cols-2 rounded-rp-input bg-rp-accent-tint p-0.5", className)}
+      className={cn("inline-grid min-h-12 grid-cols-2 rounded-rp-input bg-rp-accent-tint p-0.5", className)}
     >
       {options.map((o) => {
         const selected = locale.startsWith(o.value);

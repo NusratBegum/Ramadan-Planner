@@ -609,7 +609,8 @@
         "vibrate": "Vibrate while counting",
         "vibrateHint": "Lightly on each tap, longer when a round ends",
         "lastWeek": "Counted in the 7 days before",
-        "totalNote": "Reset clears only the count above; the day's totals stay."
+        "totalNote": "Reset clears only the count above; the day's totals stay.",
+        "targetInvalid": "Enter a number of 1 or more."
     },
     "zakat": {
         "metaTitle": "Zakat calculator: work out zakat from your assets and nisab",

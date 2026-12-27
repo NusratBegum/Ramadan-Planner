@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { navHead } from "@/lib/seo";
 import { listActiveAnnouncementsAction } from "@/actions/announcements";
 import { AnnouncementsPage } from "@/components/announcements/announcements-page";
@@ -15,6 +15,7 @@ export const Route = createFileRoute("/_app/announcements")({
     }
   },
   component: function AnnouncementsRoute() {
-    return <AnnouncementsPage items={Route.useLoaderData().items} />;
+    const router = useRouter();
+    return <AnnouncementsPage items={Route.useLoaderData().items} onRetry={() => void router.invalidate()} />;
   },
 });

@@ -176,7 +176,7 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
           <div className="min-w-0 space-y-4">
             {/* HIG segmented control (Figma page 12, D4): the visible label is the short name, the accessible name the
                 full one (it starts with the visible text). */}
-            <div role="group" aria-label={t("decades")} className="grid h-11 grid-cols-3 rounded-rp-input bg-rp-accent-tint p-0.5 print:hidden">
+            <div role="group" aria-label={t("decades")} className="grid min-h-12 grid-cols-3 rounded-rp-input bg-rp-accent-tint p-0.5 print:hidden">
               {DECADES.map((d, i) => (
                 <button
                   key={d.id}
