@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { TimingData } from "@/types/database";
 import type { RamadanStatus } from "@/lib/ramadan-date";
 import { readKnownTimings, rememberTimings } from "@/lib/auto-night";
-import { fetchCached, peekCached, peekSeed } from "@/lib/data-cache";
+import { fetchCached, peekCached, peekSeed, useMoonRefresh } from "@/lib/data-cache";
 import { usePlaceSeed, type PlaceSeed } from "@/lib/place-seed";
 import { timeAdjustHash, type TimeAdjust } from "@/lib/time-adjust";
 import { calcRequestParams, readStoredLocation, subscribeStoredLocation, type StoredLocation } from "@/lib/user-location";
@@ -248,5 +248,7 @@ export function useHomeTimings(
   const cached = key !== null && current === null ? homeFromCache(homeRequest(todayISO, fallback)) : null;
   // No key yet (server, hydration, or the gate still deciding): what the server rendered stays on screen.
   const seeded = key === null ? homeFromSeed(seed, todayISO, fallback) : null;
-  return { ...(current ?? cached ?? seeded ?? LOADING), retry };
+  const shown = current ?? cached ?? seeded ?? LOADING;
+  useMoonRefresh(Boolean(shown.timings?.moon ?? shown.ramadan?.moon), () => setAttempt((n) => n + 1));
+  return { ...shown, retry };
 }

@@ -23,6 +23,9 @@ export function isValidDateParam(date: string): boolean {
   return at.getUTCFullYear() === y && at.getUTCMonth() === mo - 1 && at.getUTCDate() === d;
 }
 
+/** Around Ramadan in Bangladesh an answer follows the founder's moon decision, which must reach everybody within minutes. */
+export const MOON_CACHE_CONTROL = "public, max-age=60, s-maxage=60";
+
 /** `NextResponse.json(body, init)` equivalent. */
 export function json(body: unknown, init?: ResponseInit): Response {
   return Response.json(body, init);

@@ -3,7 +3,9 @@ import { cleanAlAdhanTime, fastTimesFromAlAdhan } from "@/lib/fast-times";
 import { aladhanParams, resolveCalc, type CalcOptions } from "@/lib/calc-method";
 import type { PrayerTimes, TimingData } from "@/types/database";
 import { HIJRI_MONTHS_BN } from "./hijri-months";
-import { localTimingData } from "./local-prayer-times";
+import { hijriDateOf, localTimingData } from "./local-prayer-times";
+import { loadMoonDecisions } from "./moon-decisions";
+import { MOON_COUNTRY, hijriOn, moonMonth, shiftDecisions } from "./moon";
 import { officialTimes } from "./official-times";
 import { getHijriAdjustmentParams, hijriOffsetWithAdjust, resolveCountryCode } from "./hijri-offsets";
 
@@ -99,7 +101,21 @@ export async function fetchPrayerTimes(
     const country = resolveCountryCode({ country: calc.country, timezone, latitude, longitude });
     const data = await fetchCalculatedTimes(latitude, longitude, date, timezone, locationLabel, calc, country);
     const official = officialTimes(latitude, longitude, date, { ...calc, country });
-    return official ? { ...data, prayerTimes: { ...data.prayerTimes, ...official }, official: true } : data;
+    return {
+        ...data,
+        ...(official ? { prayerTimes: { ...data.prayerTimes, ...official }, official: true } : {}),
+        ...(await moonOf(country, date.split("-").reverse().join("-"), calc.hijriAdjust)),
+    };
+}
+
+/** Bangladesh: the Hijri date as the founder's moon decisions put it (the same as AlAdhan's without one). */
+async function moonOf(country: string | undefined, dateISO: string, hijriAdjust = 0): Promise<Partial<TimingData>> {
+    if (country !== MOON_COUNTRY) return {};
+    const decisions = shiftDecisions(await loadMoonDecisions(country), hijriAdjust);
+    const adjustment = hijriOffsetWithAdjust(country, hijriAdjust);
+    const { day, month, year } = hijriOn(dateISO, adjustment, decisions);
+    const moon = moonMonth(dateISO, adjustment, decisions);
+    return { hijriDate: hijriDateOf({ day: String(day).padStart(2, "0"), month, year: String(year) }), ...(moon ? { moon } : {}) };
 }
 
 async function fetchCalculatedTimes(

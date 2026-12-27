@@ -5,7 +5,6 @@ import { useLocalTodayISO } from "@/hooks/use-local-day";
 import { useRamadanSeason } from "@/hooks/use-shell-day";
 import { useTranslations } from "@/i18n/use-intl";
 import { hasGuestRecords, importGuestRecords } from "@/lib/guest-import";
-import { previousRamadan } from "@/lib/ramadan-month";
 
 /** "Not now". Personal like the records themselves: signing out clears both. */
 const DISMISSED_KEY = "rp_guest_import_dismissed";
@@ -42,7 +41,7 @@ const hadFailed = () => {
 export function GuestImportCard() {
   const { isGuest, loading } = useAuth();
   const season = useRamadanSeason();
-  const months = useMemo(() => season && [season.month, previousRamadan(season.month)], [season]);
+  const months = useMemo(() => season && [season.month, season.previous], [season]);
   if (loading || isGuest || !months) return null;
   return <Card months={months} />;
 }

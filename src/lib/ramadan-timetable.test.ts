@@ -1,4 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MoonDecision } from "./moon";
+
+const moon = vi.hoisted(() => ({ decisions: [] as MoonDecision[] }));
+vi.mock("./moon-decisions", () => ({ loadMoonDecisions: async (country?: string) => (country === "BD" ? moon.decisions : []) }));
+
+import { fetchPrayerTimes } from "./prayer-times";
 import { fetchRamadanTimetable, getGregorianMonthsToScan } from "./ramadan-timetable";
 
 const at = (iso: string) => new Date(`${iso}T06:00:00Z`);
@@ -80,7 +86,7 @@ describe("fetchRamadanTimetable", () => {
       }),
     );
 
-    const timetable = await fetchRamadanTimetable(23.7, 90.3, "", "Asia/Dhaka", "Dhaka");
+    const timetable = await fetchRamadanTimetable(24.7, 46.7, "", "Asia/Riyadh", "Riyadh");
 
     expect(requested).toEqual(["2027-1", "2027-2", "2027-3"]);
     expect(timetable.hijriYear).toBe("1448");
@@ -104,5 +110,53 @@ describe("fetchRamadanTimetable when AlAdhan is down", () => {
     expect(timetable.source).toBe("local");
     expect(timetable.days[0]).toMatchObject({ day: 1 });
     expect(timetable.days[0].sehri).toMatch(/^\d{2}:\d{2}$/);
+  });
+});
+
+describe("the moon in Bangladesh", () => {
+  const dhaka = () => fetchRamadanTimetable(23.81, 90.41, "", "Asia/Dhaka", "Dhaka", { country: "BD" });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-02-08T13:00:00Z"));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 503 })));
+  });
+  afterEach(() => {
+    moon.decisions = [];
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("a moved start renumbers the rows; the times stay with their dates", async () => {
+    const expected = await dhaka();
+    expect(expected).toMatchObject({ source: "ifb", moon: { startISO: "2027-02-09", startConfirmed: false } });
+    expect([expected.days.length, expected.days[0].gregorianDate, expected.days[29].gregorianDate]).toEqual([30, "09-02-2027", "10-03-2027"]);
+
+    moon.decisions = [{ year: 1448, startISO: "2027-02-10", startConfirmed: true, days: null }];
+    const late = await dhaka();
+    expect(late.days[0]).toEqual({ ...expected.days[1], day: 1 });
+    expect(late.days.slice(0, 29).map((d) => [d.gregorianDate, d.sehri, d.iftar])).toEqual(
+      expected.days.slice(1).map((d) => [d.gregorianDate, d.sehri, d.iftar]),
+    );
+    // 11 March is not in the official table: calculated, and marked so.
+    expect(late.days[29]).toMatchObject({ day: 30, gregorianDate: "11-03-2027", calculated: true });
+
+    moon.decisions = [{ year: 1448, startISO: "2027-02-09", startConfirmed: true, days: 29 }];
+    expect((await dhaka()).days).toEqual(expected.days.slice(0, 29));
+  });
+
+  it("other countries do not follow it", async () => {
+    moon.decisions = [{ year: 1448, startISO: "2027-02-10", startConfirmed: true, days: 29 }];
+    const riyadh = await fetchRamadanTimetable(24.71, 46.68, "", "Asia/Riyadh", "Riyadh", { country: "SA" });
+    expect(riyadh.days[0].gregorianDate).toBe("08-02-2027");
+    expect(riyadh.moon).toBeUndefined();
+  });
+
+  it("the Hijri date of the day's times follows it, with the person's own adjustment on top", async () => {
+    moon.decisions = [{ year: 1448, startISO: "2027-02-10", startConfirmed: true, days: null }];
+    const on = async (date: string, hijriAdjust = 0) =>
+      (await fetchPrayerTimes(23.81, 90.41, date, "Asia/Dhaka", "Dhaka", { country: "BD", hijriAdjust })).hijriDate;
+    expect(await on("09-02-2027")).toMatchObject({ day: "30", month: "Shaʿbān" });
+    expect(await on("10-02-2027")).toMatchObject({ day: "01", month: "Ramaḍān", year: "1448" });
+    expect(await on("10-02-2027", 1)).toMatchObject({ day: "02", month: "Ramaḍān" });
   });
 });

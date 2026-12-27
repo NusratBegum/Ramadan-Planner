@@ -23,10 +23,12 @@ import { formatPrayerClock, formatRemaining } from "@/components/prayer/use-pray
 import { LocationSheet } from "@/components/onboarding/location-sheet";
 import { useDistrictLabel } from "@/components/layout/app-header";
 import { useLiveTimes } from "@/components/today/use-live-times";
+import { MoonNotice } from "@/components/shared/moon-notice";
+import { moonToday } from "@/lib/moon";
 import { districtOf, hijriLabelOf } from "@/components/today/home-overview";
 import { useClockFormat } from "@/hooks/use-clock-format";
 import { useStoredLocation } from "@/hooks/use-stored-location";
-import { getPrayerPhase, type PhaseTimings } from "@/lib/prayer-phase";
+import { getPrayerPhase, todayISOInZone, type PhaseTimings } from "@/lib/prayer-phase";
 import { cn } from "@/lib/utils";
 import { DEFAULT_DISTRICT_ID, districtById, districtName } from "@/lib/districts";
 import { SUPPORT_CONFIG } from "@/config/support";
@@ -194,7 +196,10 @@ export function LandingPage({
   const place =
     chosen ??
     (stored && timings ? districtOf(timings.location) : districtName(districtById(DEFAULT_DISTRICT_ID)!, locale));
-  const hijri = timings ? hijriLabelOf(timings, locale, (v) => tHome("hijri", v)) : undefined;
+  const tMoon = useTranslations("moon");
+  const todayISO = todayISOInZone(now, timeZone);
+  const hijriDate = timings ? hijriLabelOf(timings, locale, (v) => tHome("hijri", v)) : undefined;
+  const hijri = hijriDate && timings?.moon && moonToday(timings.moon, todayISO).expected ? tMoon("expectedDate", { date: hijriDate }) : hijriDate;
   const fresh = !home.cached && timings?.source;
   const source = tPrayer(fresh ? "source" : "sampleSource", {
     source: fresh
@@ -239,6 +244,8 @@ export function LandingPage({
                 {t("chooseDistrict")}
               </button>
             </div>
+
+            <MoonNotice moon={timings?.moon} todayISO={todayISO} className="mt-4" />
 
             {/* Today's real times. */}
             <section aria-labelledby="landing-today" data-testid="landing-sample" className="mt-4 flex flex-col gap-2">

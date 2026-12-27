@@ -6,7 +6,7 @@ import {
   todayDateString,
   locationLabelFromTimezone,
 } from "@/lib/prayer-times";
-import { guarded, isValidDateParam, isValidTimeZoneParam, json } from "./http";
+import { MOON_CACHE_CONTROL, guarded, isValidDateParam, isValidTimeZoneParam, json } from "./http";
 import { TIMEZONE_DEFAULT_COORDS } from "./timezone-defaults";
 import { CALC_PARAM_KEYS, calcFromSearchParams } from "./calc-params";
 
@@ -80,7 +80,7 @@ async function run(request: Request): Promise<Response> {
     const calc = "calc" in parsed ? parsed.calc : {};
     const data = await fetchPrayerTimes(round(lat), round(lng), date, timezone, location, calc);
     // A local fallback is cached briefly, so the CDN goes back to AlAdhan's times once it answers again.
-    const cacheControl = data.source === "local" ? "public, max-age=60, s-maxage=300" : TIMINGS_CACHE_CONTROL;
+    const cacheControl = data.moon ? MOON_CACHE_CONTROL : data.source === "local" ? "public, max-age=60, s-maxage=300" : TIMINGS_CACHE_CONTROL;
     return json(data, { headers: { "Cache-Control": cacheControl } });
   } catch (error) {
     console.error("Prayer times fetch error:", error);

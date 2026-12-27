@@ -10,7 +10,7 @@ import { Link } from "@/components/shared/link";
 import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useKnownTimings, useRamadanDay } from "@/hooks/use-shell-day";
+import { useKnownTimings, useRamadanDay, useRamadanStatus } from "@/hooks/use-shell-day";
 import { useClockFormat } from "@/hooks/use-clock-format";
 import { useClockWhen } from "@/components/prayer/use-prayer-phase";
 import { digits, ddmmyyyyToISO, formatClock, type Locale } from "@/components/timetable/timetable-logic";
@@ -45,6 +45,8 @@ import { KhatamCard } from "@/components/quran/khatam-card";
 import { QuranTracker } from "./trackers/quran-tracker";
 import { JournalSection } from "./trackers/journal-section";
 import { useTodayPlan } from "./use-today-plan";
+import { MoonNotice } from "@/components/shared/moon-notice";
+import { moonToday } from "@/lib/moon";
 import { usePlanTimetable } from "./use-plan-context";
 
 const DEFAULTS_BY_KEY: Record<string, DefaultItem> = Object.fromEntries(
@@ -78,11 +80,14 @@ export function PlanContent({ cookieGuest = false }: { cookieGuest?: boolean }) 
   const t = useTranslations("plan");
   const tChecklist = useTranslations("checklist");
   const tProgress = useTranslations("progress");
+  const tMoon = useTranslations("moon");
   const locale = useLocale() as Locale;
   const [clockFormat] = useClockFormat();
   const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
   const ramadanDay = useRamadanDay();
+  const status = useRamadanStatus();
+  const lastNight = status?.ramadanTotalDays ?? 30;
   const { timetable, failed: timetableFailed } = usePlanTimetable(ramadanDay !== null);
   const [viewChoice, setViewChoice] = useState<"day" | "nights" | null>(null);
   const [sheet, setSheet] = useState<{ open: boolean; editing: AmalEditTarget | null }>({ open: false, editing: null });
@@ -111,7 +116,9 @@ export function PlanContent({ cookieGuest = false }: { cookieGuest?: boolean }) 
       Math.floor(d.getTime() / 600_000), // the sadaqah card and known-timings date at least every 10 min
     ].join("|"),
   );
-  const showNights = nightsViewAvailable(ramadanDay, now, fajrToday, maghribToday);
+  // A Ramadan confirmed to have 29 days has no 30th night.
+  const showNights =
+    nightsViewAvailable(ramadanDay, now, fajrToday, maghribToday) && currentNight(ramadanDay ?? 0, now, fajrToday) <= lastNight;
   const view = showNights ? (viewChoice ?? defaultPlanView(true, now, fajrToday, maghribToday)) : "day";
   const night = ramadanDay !== null ? currentNight(ramadanDay, now, fajrToday) : 0;
   const tonight = showNights ? nightTimes(days, night, tz) : null;
@@ -317,9 +324,10 @@ export function PlanContent({ cookieGuest = false }: { cookieGuest?: boolean }) 
           ) : null}
         </div>
         <p className="rp-small min-h-[22px] text-rp-muted" data-testid="plan-caption" suppressHydrationWarning>
-          {caption}
+          {caption && ramadanDay !== null && status?.moon && moonToday(status.moon, todayISO).expected ? tMoon("expectedDate", { date: caption }) : caption}
         </p>
       </div>
+      <MoonNotice moon={status?.moon} todayISO={todayISO} />
 
       {showNights ? (
         <div role="group" aria-label={t("views")} className="flex gap-2">

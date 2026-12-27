@@ -55,6 +55,13 @@ Known schema gap: `supabase/migrations` and parts of `schema.prisma` still point
 - ics_secret_hash (unique; hex SHA-256 of the ICS feed secret, migration 008), ics_secret (deprecated legacy plaintext, NULL for rows the app writes)
 - created_at, updated_at
 
+### ramadan_dates (public read, admin managed; migration 016)
+
+- country_code, hijri_year (primary key), start_date (roza 1), start_confirmed, total_days (29, 30 or null until the end is confirmed)
+- updated_by, updated_at (not readable through the Data API)
+- Entered at `/admin/ramadan`, read through `src/server/moon-decisions.ts`. No table or no row: the calculated calendar, shown as expected
+- `daily_logs.log_date` says which roza a log is; `day` is only its place in the unique key, so a moved start relabels nothing
+
 ### announcements (admin managed)
 
 - id, title_bn, title_en, body_bn, body_en
