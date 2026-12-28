@@ -65,8 +65,8 @@ export function WelcomeScreen() {
       { lang: "en", label: t("startEn") },
     ] as const;
     return (
-      <div className="min-h-dvh bg-rp-page">
-        <main id="main-content" className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-4 medium:px-6">
+      <div className="min-h-[calc(100dvh-env(safe-area-inset-top))] bg-rp-page">
+        <main id="main-content" className="mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-[480px] flex-col px-4 medium:px-6">
           <div className="flex h-11 items-center justify-end">
             <TextThemeButton className="-mr-2" />
           </div>
@@ -103,8 +103,8 @@ export function WelcomeScreen() {
   }
 
   return (
-    <div className="min-h-dvh bg-rp-page">
-      <main id="main-content" className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col px-4 medium:px-6">
+    <div className="min-h-[calc(100dvh-env(safe-area-inset-top))] bg-rp-page">
+      <main id="main-content" className="mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-[560px] flex-col px-4 medium:px-6">
         <div className="flex h-11 items-center justify-between">
           <button
             type="button"
