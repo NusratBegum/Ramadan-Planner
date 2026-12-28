@@ -97,8 +97,10 @@ The icons come from the PWA icons in `public/icons/`.
 
 - The apps load the live site. On Android, Chrome's service worker serves cached pages offline, as on the website.
   On iOS, the offline fallback page shows when the site cannot be reached.
-- On Linux the desktop window shows the offline fallback page when the site cannot be reached and nothing is saved yet.
-  On Windows and macOS it shows the system webview's own error page.
+- On Linux and macOS the desktop window shows the offline fallback page when the site cannot be reached and nothing is
+  saved yet (macOS: at launch only). On Windows it shows the system webview's own error page.
+- On macOS the desktop app cannot show notifications: WKWebView refuses them without asking, and only a private API or
+  giving the site access to the shell would change that.
 - Web push works on Android (Chrome, delegated to the app). iOS WKWebView does not support the Push API, so
   reminders in the iOS app need native push (below).
 
@@ -109,4 +111,4 @@ The icons come from the PWA icons in `public/icons/`.
 - Home-screen widgets (prayer and iftar times).
 - Native adhan audio and alarms.
 - In-app purchases, if store rules require them for donations.
-- An offline fallback for the desktop window on Windows and macOS.
+- An offline fallback for the desktop window on Windows.

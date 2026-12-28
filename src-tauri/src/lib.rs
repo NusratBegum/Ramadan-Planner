@@ -33,7 +33,14 @@ fn open_outside(url: &Url) {
 pub fn run() {
   tauri::Builder::default()
     .setup(|app| {
-      let config = app.config().app.windows[0].clone();
+      #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+      let mut config = app.config().app.windows[0].clone();
+      // A Mac shows an empty window when the site cannot be reached at launch. The no-connection page goes first and
+      // opens the site itself: when that fails, it is what stays on screen.
+      #[cfg(target_os = "macos")]
+      {
+        config.url = tauri::WebviewUrl::App(format!("index.html#{}", config.url).into());
+      }
       let builder = WebviewWindowBuilder::from_config(app, &config)?
         .on_navigation(|url| {
           let contact = is_contact_link(url);
