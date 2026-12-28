@@ -103,3 +103,16 @@ test("the text size setting changes the text, and 150% fits a 320 px phone", asy
     expect(await overflow(page), path).toBeLessThanOrEqual(0);
   }
 });
+
+test("an open menu keeps the page below the phone's clock", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await visit(page, "/");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59 } });
+  const top = () => page.evaluate(() => getComputedStyle(document.body).paddingTop);
+  await expect.poll(top).toBe("59px");
+  await page.getByRole("button", { name: "মেনু" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator("body")).toHaveAttribute("data-scroll-locked", /./);
+  expect(await top()).toBe("59px");
+});
