@@ -15,6 +15,7 @@ import {
   todayISOInZone,
   type PhaseTimings,
 } from "@/lib/prayer-phase";
+import { banglaDate } from "@/lib/bangla-date";
 import { MoonNotice } from "@/components/shared/moon-notice";
 import { moonToday } from "@/lib/moon";
 import { DailyAyahCard } from "./daily-ayah-card";
@@ -133,7 +134,9 @@ export function HomeOverview({
   const todayISO = todayISOInZone(now, timeZone);
   const hijriDate = timings ? hijriLabelOf(timings, locale, (v) => t("hijri", v)) : undefined;
   const hijri = hijriDate && timings?.moon && moonToday(timings.moon, todayISO).expected ? tMoon("expectedDate", { date: hijriDate }) : hijriDate;
-  const subtitle = [place, longDateOf(now, timeZone, locale), hijri].filter(Boolean).join(" · ");
+  // The Bangla calendar's date, in Bangla only.
+  const bangla = isBnLocale(locale) ? banglaDate(todayISO) : undefined;
+  const subtitle = [place, longDateOf(now, timeZone, locale), bangla, hijri].filter(Boolean).join(" · ");
   // Times not here yet (and no error): every late section keeps its slot.
   const loading = !(timings && phaseTimings) && status !== "error";
 

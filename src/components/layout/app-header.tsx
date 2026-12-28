@@ -8,8 +8,10 @@ import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { Link } from "@/components/shared/link";
 import { TextThemeButton } from "@/components/shared/accessibility-sidebar";
 import { LocationSheet } from "@/components/onboarding/location-sheet";
+import { useLocalTodayISO } from "@/hooks/use-local-day";
 import { useHijriLabel } from "@/hooks/use-shell-day";
 import { useStoredLocation } from "@/hooks/use-stored-location";
+import { banglaDate } from "@/lib/bangla-date";
 import { districtById, districtName } from "@/lib/districts";
 import { cn } from "@/lib/utils";
 import { LUCIDE_STROKE, type NavLabelKey } from "./nav-items";
@@ -88,7 +90,11 @@ export function AppHeader() {
   });
   const caption = useTodayCaption(locale);
   const hijri = useHijriLabel(locale);
-  const dateLine = caption && [caption, hijri].filter(Boolean).join(" · ");
+  const todayISO = useLocalTodayISO();
+  // Day and month only: the line is short on phones.
+  const bangla = locale === "bn" ? banglaDate(todayISO).split(" ", 2).join(" ") : null;
+  // On a narrow phone the line wraps between the dates, never inside one.
+  const dateLine = caption && [caption, ...[bangla, hijri].map((d) => d?.replaceAll(" ", "\u00a0"))].filter(Boolean).join(" · ");
   const district = useDistrictLabel();
   const [sheetOpen, setSheetOpen] = useState(false);
   const placeLabel = district ?? t("chooseLocation");
