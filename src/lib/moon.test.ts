@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { civilHijri, hijriOn, moonMonth, moonToday, ramadanOf, shiftDecisions, type MoonDecision, moonOfMonth } from "./moon";
+import { calendarHijri, hijriOn, moonMonth, moonToday, ramadanOf, shiftDecisions, type MoonDecision, moonOfMonth } from "./moon";
 import { ramadanStatusFor } from "./ramadan-date";
 import { previousRamadan, ramadanSeason } from "./ramadan-month";
 
@@ -13,11 +13,22 @@ const hijri = (iso: string, ds: MoonDecision[] = [], adj = -1) => {
 };
 
 describe("hijriOn", () => {
-  it("is the civil calendar without a decision, and for a start on the expected day", () => {
-    for (const iso of ["2026-12-24", "2027-02-08", "2027-02-09", "2027-03-10", "2027-03-11", "2027-08-01"]) {
-      expect(hijriOn(iso, -1, [])).toEqual(civilHijri(iso, -1));
-      expect(hijriOn(iso, -1, decision("2027-02-09", 30))).toEqual(civilHijri(iso, -1));
-    }
+  // The Islamic Foundation counted Rajab 1448 from Friday 11 December 2026.
+  it("Bangladesh's date outside Ramadan matches the moon committee's", () => {
+    expect(hijriOn("2026-12-11", -1, [])).toEqual({ day: 1, month: 7, year: 1448 });
+    expect(hijriOn("2026-12-27", -1, [])).toEqual({ day: 17, month: 7, year: 1448 });
+  });
+
+  it("is the calendar without a decision until Ramadan's 29th day, and for a start on the expected day", () => {
+    for (const iso of ["2026-12-24", "2027-02-08", "2027-02-09", "2027-03-09"]) expect(hijriOn(iso, -1, [])).toEqual(calendarHijri(iso, -1));
+    for (const iso of ["2026-12-24", "2027-02-08", "2027-02-09", "2027-03-10", "2027-03-11", "2027-08-01"])
+      expect(hijriOn(iso, -1, decision("2027-02-09", 29))).toEqual(calendarHijri(iso, -1));
+  });
+
+  // The calendar gives Ramadan 1448 29 days; only a sighting ends the month before its 30th.
+  it("counts 30 days of Ramadan until the moon is decided", () => {
+    expect(hijriOn("2027-03-10", -1, [])).toEqual({ day: 30, month: 9, year: 1448 });
+    expect(hijriOn("2027-03-11", -1, [])).toEqual({ day: 1, month: 10, year: 1448 });
   });
 
   it("a day early: the day before is 29 Sha'ban, and the months after follow", () => {
@@ -39,7 +50,7 @@ describe("hijriOn", () => {
 
   it("another year is not touched", () => {
     const ds = decision("2027-02-10", 29);
-    expect(hijriOn("2028-01-29", -1, ds)).toEqual(civilHijri("2028-01-29", -1));
+    expect(hijriOn("2028-01-29", -1, ds)).toEqual(calendarHijri("2028-01-29", -1));
   });
 });
 
@@ -102,10 +113,10 @@ describe("the status and the month built on it", () => {
     expect(previousRamadan(next.month, ds)).toEqual(month);
   });
 
-  it("finds each year's Ramadan on the civil calendar", () => {
+  it("finds each year's Ramadan on the calendar", () => {
     for (let year = 1440; year <= 1500; year++) {
       const { startISO, days } = ramadanOf(year, -1, []);
-      expect(civilHijri(startISO, -1)).toEqual({ day: 1, month: 9, year });
+      expect(calendarHijri(startISO, -1)).toEqual({ day: 1, month: 9, year });
       expect(days).toBe(30);
     }
   });

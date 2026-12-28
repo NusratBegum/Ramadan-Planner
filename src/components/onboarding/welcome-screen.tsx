@@ -41,8 +41,8 @@ export function WelcomeScreen() {
   }
 
   return (
-    <div className="min-h-dvh bg-rp-page">
-      <main id="main-content" className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col px-4 medium:px-6">
+    <div className="min-h-[calc(100dvh-env(safe-area-inset-top))] bg-rp-page">
+      <main id="main-content" className="mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-[560px] flex-col px-4 medium:px-6">
         <div className="flex min-h-14 items-center justify-between pt-2">
           <LanguageSegmented />
           <TextThemeButton className="-mr-2" />

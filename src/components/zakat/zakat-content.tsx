@@ -64,7 +64,7 @@ export function FitraSection({ announced }: { announced: AnnouncedFitra | null }
   const total = fitraTotal(people, rate);
   const n = (v: number) => formatLocalizedNumber(v, locale);
   const date = (iso: string) =>
-    new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(iso));
+    new Intl.DateTimeFormat(locale === "bn" ? "bn-BD-u-nu-beng" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(iso));
 
   return (
     <section id="fitra" aria-labelledby="fitra-title" className="scroll-mt-20 space-y-3">

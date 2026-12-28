@@ -36,7 +36,7 @@ const subscribeNoop = () => () => {};
 function useTodayCaption(locale: string): string | null {
   const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   if (!mounted) return null;
-  const tag = locale === "bn" ? "bn-BD" : "en-GB";
+  const tag = locale === "bn" ? "bn-BD-u-nu-beng" : "en-GB";
   const now = new Date();
   try {
     const weekday = new Intl.DateTimeFormat(tag, { weekday: "long" }).format(now);

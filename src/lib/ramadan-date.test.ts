@@ -86,7 +86,8 @@ describe("when the source is down", () => {
     vi.unstubAllGlobals();
   });
 
-  it("gives the same answer as the live source (production, 24 Dec 2026, Bangladesh)", async () => {
+  // 14 Rajab: Bangladesh counted Rajab 1448 from 11 December 2026.
+  it("answers without the source (24 Dec 2026, Bangladesh)", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-24T16:50:00Z"));
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
@@ -99,7 +100,7 @@ describe("when the source is down", () => {
       ramadanEndGregorian: "10-03-2027",
       hijriMonth: 7,
       hijriMonthName: "Rajab",
-      hijriDay: "13",
+      hijriDay: "14",
       hijriYear: "1448",
       ramadanTotalDays: 30,
     });
