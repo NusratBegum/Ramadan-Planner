@@ -87,6 +87,30 @@ export function hijriOn(dateISO: string, adjustment: number, decisions: readonly
   return roza > -29 ? civilHijri(dateISO, adjustment + Math.max(0, daysBetween(startISO, calendar.startISO))) : civil;
 }
 
+/**
+ * Hijri months whose first day the Islamic Foundation Bangladesh has announced, oldest first. The calendar can be a day
+ * off a sighting; add a month here when it is. Ramadan itself is decided at /admin/ramadan, never here.
+ */
+const BD_ANNOUNCED_MONTHS: readonly { month: number; startISO: string }[] = [
+  // Rajab 1448: https://www.kalbela.com/religion/359793
+  { month: 7, startISO: "2026-12-11" },
+];
+
+/**
+ * Bangladesh's Hijri date: `hijriOn`, but counted from the announced first day in an announced month and, until Ramadan,
+ * in the one after it (as if the announced month has 30 days). `adjustment` includes the person's own `hijriAdjust`.
+ */
+export function bdHijriOn(dateISO: string, adjustment: number, hijriAdjust: number, decisions: readonly MoonDecision[]): HijriDay {
+  const base = hijriOn(dateISO, adjustment, decisions);
+  if (base.month >= 9) return base;
+  for (const { month, startISO } of [...BD_ANNOUNCED_MONTHS].reverse()) {
+    const day = daysBetween(shiftISO(startISO, -hijriAdjust), dateISO) + 1;
+    if (day < 1 || day > 60) continue;
+    return day <= 30 ? { ...base, month, day } : { ...base, month: month + 1, day: day - 30 };
+  }
+  return base;
+}
+
 /** The Ramadan of `dateISO`'s year from a month before it until its Eid days, else undefined. */
 export function moonMonth(dateISO: string, adjustment: number, decisions: readonly MoonDecision[]): MoonMonth | undefined {
   const { year } = civilHijri(dateISO, adjustment);

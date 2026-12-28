@@ -116,3 +116,37 @@ it("a confirmed Ramadan says nothing about next year's, which the screens show r
   expect(moonOfMonth(moon, "2027-02-10")).toBe(moon);
   expect(moonOfMonth(moon, "2028-01-29")).toBeUndefined();
 });
+
+describe("Bangladesh's announced months", () => {
+  const on = (iso: string, adjust = 0, ds: MoonDecision[] = []) => {
+    const s = ramadanStatusFor("BD", iso, -1, adjust, ds);
+    return `${s.hijriDay}/${s.hijriMonth}`;
+  };
+
+  it("counts Rajab 1448 from 11 December 2026, as the Islamic Foundation announced", () => {
+    expect(on("2026-12-11")).toBe("1/7");
+    expect(on("2026-12-28")).toBe("18/7");
+    expect(on("2027-01-09")).toBe("30/7");
+  });
+
+  it("gives Sha'ban 30 days up to the expected Ramadan, which does not move", () => {
+    expect(on("2027-01-10")).toBe("1/8");
+    expect(on("2027-02-08")).toBe("30/8");
+    expect(on("2027-02-09")).toBe("1/9");
+    expect(ramadanStatusFor("BD", "2026-12-28", -1, 0, [])).toMatchObject({ daysUntil: 43, ramadanStartGregorian: "09-02-2027" });
+  });
+
+  it("follows a moon decision and the person's own adjustment", () => {
+    const early: MoonDecision[] = [{ year: 1448, startISO: "2027-02-08", startConfirmed: true, days: null }];
+    expect(on("2027-02-07", 0, early)).toBe("29/8");
+    expect(on("2027-02-08", 0, early)).toBe("1/9");
+    expect(on("2026-12-28", 1)).toBe("19/7");
+    expect(on("2026-12-28", -1)).toBe("17/7");
+  });
+
+  it("leaves other countries and other years alone", () => {
+    const s = ramadanStatusFor("IN", "2026-12-28", -1, 0, []);
+    expect(`${s.hijriDay}/${s.hijriMonth}`).toBe("17/7");
+    expect(on("2025-12-28")).toBe(`${civilHijri("2025-12-28", -1).day}/${civilHijri("2025-12-28", -1).month}`);
+  });
+});

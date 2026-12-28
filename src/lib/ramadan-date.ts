@@ -19,6 +19,7 @@ import { shiftISO } from "./local-day";
 import { loadMoonDecisions } from "./moon-decisions";
 import {
     MOON_COUNTRY,
+    bdHijriOn,
     daysBetween,
     hijriOn,
     moonMonth,
@@ -108,8 +109,12 @@ export function ramadanStatusFor(
     if (country?.toUpperCase() !== MOON_COUNTRY) return localRamadanStatus(dateISO, adjustment);
     const own = shiftDecisions(decisions, hijriAdjust);
     const moon = moonMonth(dateISO, adjustment, own);
+    const { day, month } = bdHijriOn(dateISO, adjustment, hijriAdjust, own);
     return {
         ...localRamadanStatus(dateISO, adjustment, own),
+        hijriDay: String(day),
+        hijriMonth: month,
+        hijriMonthName: HIJRI_MONTHS_EN[month],
         ...(moon ? { moon } : {}),
         ...(decisions.length > 0 ? { decisions } : {}),
     };
