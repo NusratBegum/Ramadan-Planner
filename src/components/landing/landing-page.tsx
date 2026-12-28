@@ -19,6 +19,7 @@ import { heroLabel, heroLines, heroResult } from "@/components/prayer/prayer-her
 import { SehriIftarPair } from "@/components/prayer/sehri-iftar-pair";
 import { formatPrayerClock, formatRemaining } from "@/components/prayer/use-prayer-phase";
 import { LocationSheet } from "@/components/onboarding/location-sheet";
+import { useAuth } from "@/components/providers/auth-provider";
 import { useDistrictLabel } from "@/components/layout/app-header";
 import { useLiveTimes } from "@/components/today/use-live-times";
 import { MoonNotice } from "@/components/shared/moon-notice";
@@ -176,6 +177,9 @@ export function LandingPage({
   const tPrayer = useTranslations("prayer");
   const locale = useLocale();
   const lang = locale === "en" ? "en" : "bn";
+  const { user } = useAuth();
+  const tAuth = useTranslations("auth");
+  const tMarketing = useTranslations("marketing");
   const startHref = useStartHref();
   const [sheetOpen, setSheetOpen] = useState(false);
   const { home, phaseTimings, timeZone, now } = useLiveTimes(initialNow);
@@ -219,9 +223,20 @@ export function LandingPage({
             </h1>
             <p className="rp-body max-w-[640px] text-rp-muted regular:rp-greeting regular:font-normal">{t("heroSubtitle")}</p>
             <div className="mt-2 flex flex-col gap-3 medium:flex-row medium:gap-4">
-              <Link href={startHref} className={cn(buttonVariants({ size: "lg" }), "w-full medium:w-auto")} data-testid="landing-start">
-                {t("getStarted")}
-              </Link>
+              {user ? (
+                <Link href={startHref} className={cn(buttonVariants({ size: "lg" }), "w-full medium:w-auto")}>
+                  {tMarketing("openApp")}
+                </Link>
+              ) : (
+                <>
+                  <Link href="/sign-up" className={cn(buttonVariants({ size: "lg" }), "w-full medium:w-auto")} data-testid="landing-sign-up">
+                    {tAuth("signup")}
+                  </Link>
+                  <Link href="/sign-in" className={cn(buttonVariants({ variant: "soft", size: "lg" }), "w-full medium:w-auto")} data-testid="landing-sign-in">
+                    {tAuth("login")}
+                  </Link>
+                </>
+              )}
             </div>
 
             <MoonNotice moon={timings?.moon} todayISO={todayISO} className="mt-4" />

@@ -175,9 +175,12 @@ test.describe("first run", () => {
     });
   });
 
-  test("landing 'start free' leads a first-time guest to onboarding", async ({ page }) => {
+  test("landing hero offers an account; 'open in browser' leads a first-time guest to onboarding", async ({ page }) => {
     await visit(page, "/");
-    const start = page.getByTestId("landing-start");
+    await expect(page.getByTestId("landing-sign-up")).toHaveAttribute("href", "/sign-up");
+    await expect(page.getByTestId("landing-sign-up")).toHaveText("অ্যাকাউন্ট খুলুন");
+    await expect(page.getByTestId("landing-sign-in")).toHaveAttribute("href", "/sign-in");
+    const start = page.getByRole("link", { name: "ব্রাউজারে খুলুন" });
     await expect(start).toHaveAttribute("href", "/welcome");
     await start.click();
     await expect(page).toHaveURL(/\/welcome$/);
@@ -278,13 +281,13 @@ test("Today's location button opens the location sheet; Done saves the district 
   await expect(place(page)).toHaveText("সিলেট");
 });
 
-test("a returning guest goes straight to /today, and the landing CTA points there", async ({ page }) => {
+test("a returning guest goes straight to /today, and the landing's app link points there", async ({ page }) => {
   await mockApis(page);
   await visit(page, "/today");
   await expect(page).toHaveURL(/\/today$/);
   await expect(hero(page)).toBeVisible();
   await visit(page, "/");
-  await expect(page.getByTestId("landing-start")).toHaveAttribute("href", "/today");
+  await expect(page.getByRole("link", { name: "ব্রাউজারে খুলুন" })).toHaveAttribute("href", "/today");
 });
 
 test.describe("signed in, no stored location", () => {
