@@ -5,6 +5,7 @@ import "@tanstack/react-start/server-only";
 
 import { clerkClient } from "@clerk/tanstack-react-start/server";
 import { prisma } from "@/lib/prisma";
+import { NEWSLETTER_WORDING, newsletterChoice, type NewsletterChoice } from "@/lib/newsletter";
 import type { AccountResult } from "@/actions/account-schemas";
 
 /**
@@ -12,9 +13,9 @@ import type { AccountResult } from "@/actions/account-schemas";
  * reported only as flags, and push keys (which the browser can recreate) are dropped. Returned as JSON text, ready
  * to save as a file.
  */
-export async function exportAccountDataImpl(userId: string): Promise<AccountResult<string>> {
+export async function exportAccountDataImpl(userId: string, clerkId: string): Promise<AccountResult<string>> {
   const where = { userId };
-  const [profile, prayerGoals, planTasks, dailyLogs, reminderRules, pushSubscriptions, calendarLink, usageEvents] =
+  const [profile, prayerGoals, planTasks, dailyLogs, reminderRules, pushSubscriptions, calendarLink, usageEvents, clerkUser] =
     await Promise.all([
       prisma.userProfile.findUnique({ where: { id: userId } }),
       prisma.prayerGoal.findMany({ where }),
@@ -27,10 +28,13 @@ export async function exportAccountDataImpl(userId: string): Promise<AccountResu
         select: { googleTokens: true, icsSecretHash: true, createdAt: true, updatedAt: true },
       }),
       prisma.usageEvent.findMany({ where, select: { at: true, name: true, path: true, locale: true } }),
+      clerkClient().users.getUser(clerkId),
     ]);
 
   const data = {
     exportedAt: new Date().toISOString(),
+    email: clerkUser.primaryEmailAddress?.emailAddress ?? null,
+    newsletter: newsletterChoice(clerkUser.publicMetadata),
     profile,
     prayerGoals,
     planTasks,
@@ -69,5 +73,15 @@ export async function deleteAccountImpl(userId: string, clerkId: string): Promis
     console.error("[deleteAccount] data deleted but Clerk user deletion failed", error);
     return { ok: false, error: "auth_delete_failed" };
   }
+  return { ok: true, data: null };
+}
+
+/** Records a yes or no to the newsletter. Clerk merges metadata, so a "no" keeps when and to what the "yes" was given. */
+export async function setNewsletterImpl(clerkId: string, optedIn: boolean, locale: string): Promise<AccountResult<null>> {
+  const now = new Date().toISOString();
+  const newsletter: NewsletterChoice = optedIn
+    ? { optedIn, consentedAt: now, wording: NEWSLETTER_WORDING, locale }
+    : { optedIn, declinedAt: now };
+  await clerkClient().users.updateUserMetadata(clerkId, { publicMetadata: { newsletter } });
   return { ok: true, data: null };
 }
