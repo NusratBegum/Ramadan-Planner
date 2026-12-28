@@ -251,3 +251,5 @@ Issues and pull requests are welcome. Before opening a pull request, run the fou
 ## License
 
 [MIT](LICENSE). Copyright (c) 2026 Tahmid Bin Taslim Rafi.
+
+The MIT licence covers this project's code, not the Quran translations it uses. Those are Saheeh International (English) and Muhiuddin Khan (Bengali), from [Tanzil](https://tanzil.net/trans/), free for non-commercial use with credit. If you reuse the app, keep the credit, and ask the rights holders before any commercial use.
