@@ -1,0 +1,19 @@
+import { createRequire } from "node:module";import { execFileSync } from "node:child_process";import fs from "node:fs";
+const { chromium } = createRequire(import.meta.url)("@playwright/test");const w=ms=>new Promise(r=>setTimeout(r,ms));
+const ps=c=>{try{return execFileSync("pwsh",["-NoProfile","-c",c]).toString().trim()}catch(e){return "ERR "+String(e.stderr||e).slice(0,200)}};
+const screen=n=>ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size);$i.Save("out/${n}.png")`);
+const log=(...a)=>{const s=a.map(x=>typeof x=="string"?x:JSON.stringify(x)).join(" ");console.log(s);fs.appendFileSync("out/log.txt",s+"\n")};
+const B="https://ramadan.tahmid.space";const b=await chromium.connectOverCDP("http://127.0.0.1:9222");const c=b.contexts()[0];const p=c.pages()[0];p.setDefaultTimeout(15000);
+log("window",await p.evaluate(()=>[innerWidth,innerHeight,devicePixelRatio,navigator.userAgent]));screen("00-first");
+const seed=(l,t)=>p.evaluate(([l,t])=>{document.cookie=`NEXT_LOCALE=${l}; path=/`;localStorage.setItem("theme",t);localStorage.setItem("rp_location",JSON.stringify({v:1,kind:"district",districtId:"dhaka",lat:23.81,lng:90.41,tz:"Asia/Dhaka",savedAt:new Date().toISOString()}))},[l,t]);
+const P=["/","/today","/timetable","/plan","/progress","/quran","/quran/2","/duas","/tasbih","/zakat","/qibla","/ask","/reminders","/announcements","/support","/sehri-iftar/sylhet","/settings","/settings/appearance","/settings/prayer-times","/settings/connections","/features","/pricing","/contact","/privacy","/terms","/sign-in","/sign-up"];
+for(const [l,t] of [["bn","light"],["en","dark"]]){await seed(l,t);for(const u of P){try{await p.goto(B+u,{waitUntil:"load"});await w(1800);const r=await p.evaluate(()=>({over:document.documentElement.scrollWidth-innerWidth,broken:[...document.images].filter(i=>i.complete&&!i.naturalWidth&&i.offsetParent).length,latin:document.documentElement.lang=="bn"?(document.body.innerText.match(/[^\n]{0,12}[\u0980-\u09FF][^\n0-9]{0,6}[0-9]+[^\n]{0,10}/g)||[]).slice(0,3):[]}));if(r.over>0||r.broken||r.latin.length)log(l,t,u,r);await p.screenshot({path:`out/${l}-${t}${u.replaceAll("/","_")}.jpg`,type:"jpeg",quality:70})}catch(e){log(l,t,u,"ERR",String(e).slice(0,150))}}}
+await seed("bn","light");await p.goto(B+"/today");await w(2500);screen("01-today");
+log("settings link in side menu",await p.evaluate(()=>[...document.querySelectorAll('a[href="/settings"]')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),innerHeight]})));
+log("notification before",await p.evaluate(()=>typeof Notification=="undefined"?"none":Notification.permission));
+log("notification ask",await p.evaluate(()=>Promise.race([Notification.requestPermission(),new Promise(r=>setTimeout(()=>r("waiting for an answer"),6000))])));screen("02-notification");
+log("location ask",await p.evaluate(()=>new Promise(r=>{navigator.geolocation.getCurrentPosition(()=>r("ok"),e=>r("err "+e.code+" "+e.message),{timeout:8000});setTimeout(()=>r("waiting for an answer"),10000)})));screen("03-location");
+await p.goto(B+"/contact");await w(1500);const n0=ps("(Get-Process | ? MainWindowTitle | % { $_.ProcessName + ':' + $_.MainWindowTitle }) -join ' ; '");
+await p.locator('main a[href^="https://github.com"]').first().click().catch(e=>log("gh click",String(e).slice(0,100)));await w(6000);log("after GitHub link: pages",c.pages().map(x=>x.url()));log("windows before",n0);log("windows after",ps("(Get-Process | ? MainWindowTitle | % { $_.ProcessName + ':' + $_.MainWindowTitle }) -join ' ; '"));screen("04-github");
+await p.locator('main a[href^="mailto:"]').first().click().catch(e=>log("mail click",String(e).slice(0,100)));await w(5000);log("after email link",p.url());screen("05-email");
+process.exit(0);
