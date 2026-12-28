@@ -36,7 +36,13 @@ export function BrandLockup({ className }: { className?: string }) {
  */
 export function SiteHeader({ className, children, actions }: { className?: string; children?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className={cn("sticky top-0 z-40 border-b border-rp-rule bg-rp-page", className)}>
+    // Sticks below the iPhone's clock; the ::before fills the strip behind the clock (0 high everywhere else).
+    <header
+      className={cn(
+        "sticky top-[env(safe-area-inset-top)] z-40 border-b border-rp-rule bg-rp-page before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-rp-page",
+        className,
+      )}
+    >
       <div className="mx-auto flex h-16 max-w-[1296px] items-center justify-between gap-2 px-4 medium:px-6 regular:px-12">
         <BrandLockup />
         <div className="flex items-center gap-2">
