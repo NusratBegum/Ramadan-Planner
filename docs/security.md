@@ -30,6 +30,7 @@ The Node server build (`npm run build` without `NITRO_PRESET`, used locally and 
 default-src 'self';
 script-src 'self' 'nonce-<per request>'
   https://*.clerk.accounts.dev https://clerk.ramadan.tahmid.space   Clerk frontend API (clerk-js)
+  https://*.protect.clerk.com                                             Clerk Protect (fraud checks at sign-up)
   https://challenges.cloudflare.com                                       Clerk bot protection (Turnstile)
   https://va.vercel-scripts.com                                           Vercel Analytics (debug script)
   https://static.cloudflareinsights.com                                   Cloudflare Web Analytics beacon
@@ -39,12 +40,12 @@ style-src 'self' 'unsafe-inline';                 Clerk and Radix inject inline 
 img-src 'self' data: blob: https://img.clerk.com https://*.clarity.ms;
 font-src 'self' data:;                            fonts are self-hosted (@fontsource)
 connect-src 'self' https://geocoding-api.open-meteo.com https://nbsbfhtsnitkchclxlwx.supabase.co https://*.clerk.accounts.dev https://clerk.ramadan.tahmid.space
-  https://clerk-telemetry.com https://cloudflareinsights.com https://api.stripe.com
+  https://*.protect.clerk.com:* https://clerk-telemetry.com https://cloudflareinsights.com https://api.stripe.com
   https://*.ingest.us.sentry.io https://*.clarity.ms;
 media-src 'self' https://*.mp3quran.net https://everyayah.com https://the-quran-project.github.io
   https://github.com https://raw.githubusercontent.com;      Quran audio URLs returned by /api/quran
 worker-src 'self' blob:;                          /sw.js; Clerk uses blob workers
-frame-src https://challenges.cloudflare.com https://js.stripe.com https://checkout.stripe.com;
+frame-src https://*.protect.clerk.com https://challenges.cloudflare.com https://js.stripe.com https://checkout.stripe.com;
 form-action 'self' https://checkout.stripe.com;
 manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
 ```
@@ -52,6 +53,7 @@ manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
 How the hosts were found:
 
 - **Clerk**: a publishable key is `pk_(test|live)_` plus base64 of `<frontend-api-host>$`. Development instances use `<slug>.clerk.accounts.dev` (hence the wildcard). The production instance will use `clerk.ramadan.tahmid.space`. Once production runs on the production instance, drop `*.clerk.accounts.dev`.
+- **Clerk Protect**: Clerk's fraud checks load from `cdn.protect.clerk.com`. When they cannot run, Clerk can refuse every browser sign-up ([Require Device Intelligence checks](https://clerk.com/docs/guides/protect/protections/require-device-intelligence)). The three entries are the ones in [Clerk's CSP guide](https://clerk.com/docs/guides/secure/best-practices/csp-headers); `:*` in `connect-src` is needed because the checks also use other ports.
 - **Quran audio**: `/api/quran?surah=N` returns `audio[].originalUrl` on `serverN.mp3quran.net` (the reader plays `originalUrl` first) and `audio[].url` on `github.com`, which redirects to `raw.githubusercontent.com`. Ayah audio in the source data uses `everyayah.com` and `the-quran-project.github.io`.
 - **Vercel Analytics**: production loads `/_vercel/insights/script.js` and posts to `/_vercel/insights/*` (same origin). `va.vercel-scripts.com` is the debug/dev script.
 - **Cloudflare Web Analytics**: the beacon loads from `static.cloudflareinsights.com` (tag in `src/routes/__root.tsx`) and posts page views and Core Web Vitals to `cloudflareinsights.com`. Cookie-free; no Cloudflare proxy in front of the site.
