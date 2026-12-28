@@ -5,7 +5,7 @@ import { Dialog as SheetPrimitive } from "radix-ui";
 import { useTranslations } from "@/i18n/use-intl";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { LUCIDE_STROKE } from "@/components/layout/nav-items";
-import { useLocaleFollowsPlace } from "@/components/layout/shell-actions";
+import { usePlaceSaved } from "@/hooks/use-place-saved";
 import { markOnboardingDone, readStoredLocation, writeStoredLocation, type StoredLocation } from "@/lib/user-location";
 import { LocationPickerFields, useLocationPicker } from "./location-picker";
 
@@ -55,10 +55,10 @@ function LocationSheetBody({
 }) {
   const t = useTranslations("onboarding");
   const tCommon = useTranslations("common");
-  const followPlace = useLocaleFollowsPlace();
+  const placeSaved = usePlaceSaved();
   const save = (loc: StoredLocation) => {
     saveLocation(loc);
-    followPlace(loc);
+    placeSaved(loc);
     onSaved?.(loc);
     onOpenChange(false);
   };

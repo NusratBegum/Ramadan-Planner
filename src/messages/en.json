@@ -1062,6 +1062,7 @@
         "geoAbroad": "Found you: {place}. You'll see the times for where you are.",
         "geoDenied": "No location access, and that's fine. Search for your district or city.",
         "geoUnavailable": "Couldn't get your location right now. Search for your district or city.",
+        "accountPlaceFailed": "Couldn't save this place to your account, so reminders still follow the old one. Try again in a moment.",
         "ambiguous": "Several places match. Pick one from the list.",
         "districtHelper": "Any district in Bangladesh, or any city worldwide",
         "sectionDistricts": "Bangladesh districts",

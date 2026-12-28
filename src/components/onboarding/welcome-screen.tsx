@@ -4,7 +4,8 @@ import { useTranslations } from "@/i18n/use-intl";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/icons/brand-mark";
 import { TextThemeButton } from "@/components/shared/accessibility-sidebar";
-import { LanguageSegmented, useLocaleFollowsPlace } from "@/components/layout/shell-actions";
+import { LanguageSegmented } from "@/components/layout/shell-actions";
+import { usePlaceSaved } from "@/hooks/use-place-saved";
 import { defaultLocation, markOnboardingDone, writeStoredLocation, type StoredLocation } from "@/lib/user-location";
 import { LocationPickerFields, useLocationPicker } from "./location-picker";
 import { WELCOME_CARD_KEY } from "./welcome-card";
@@ -17,7 +18,7 @@ import { WELCOME_CARD_KEY } from "./welcome-card";
 export function WelcomeScreen() {
   const t = useTranslations("onboarding");
   const router = useRouter();
-  const followPlace = useLocaleFollowsPlace();
+  const placeSaved = usePlaceSaved();
 
   async function finish(loc: StoredLocation) {
     track("location_set");
@@ -30,7 +31,7 @@ export function WelcomeScreen() {
     }
     // Replace the entry: back from Today must not land inside a finished onboarding.
     await router.navigate({ to: "/today", replace: true });
-    followPlace(loc);
+    placeSaved(loc);
   }
   const picker = useLocationPicker({ onSubmit: finish });
 
