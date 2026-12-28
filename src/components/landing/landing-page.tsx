@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { ArrowRight, CalendarClock, ChevronDown, ListChecks, MapPin } from "lucide-react";
 import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { Link } from "@/components/shared/link";
@@ -22,6 +22,7 @@ import {
   TasbihIcon,
   type IconProps,
 } from "@/components/icons/islamic-icons";
+import { AmalDemo } from "./amal-demo";
 import { HeroShowcase } from "./hero-art";
 import { MarketingShell, marketingSection, useStartHref } from "./marketing-shell";
 import { heroLabel, heroLines, heroResult } from "@/components/prayer/prayer-hero";
@@ -90,26 +91,32 @@ export function ArchLines({ className }: { className?: string }) {
   );
 }
 
+function PhoneFrame({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div className={cn("rounded-[44px] border-[10px] border-[#17211F] bg-[#17211F] shadow-[0_24px_60px_-20px_rgba(16,48,43,0.45)]", className)}>
+      <div className="overflow-hidden rounded-[34px]">{children}</div>
+    </div>
+  );
+}
+
 /** A real app screenshot (390×844 CSS px, served at 2x) in a plain phone frame, matching the page's theme. */
 function Phone({ screen, alt, className }: { screen: string; alt: string; className?: string }) {
   const locale = useLocale() === "en" ? "en" : "bn";
   return (
-    <div className={cn("rounded-[44px] border-[10px] border-[#17211F] bg-[#17211F] shadow-[0_24px_60px_-20px_rgba(16,48,43,0.45)]", className)}>
-      <div className="overflow-hidden rounded-[34px]">
-        {(["light", "dark"] as const).map((theme) => (
-          <img
-            key={theme}
-            src={`/home/phone-${locale}-${theme}-${screen}.webp`}
-            alt={alt}
-            width={390}
-            height={844}
-            loading="lazy"
-            decoding="async"
-            className={cn("h-auto w-full", theme === "light" ? "block dark:hidden" : "hidden dark:block")}
-          />
-        ))}
-      </div>
-    </div>
+    <PhoneFrame className={className}>
+      {(["light", "dark"] as const).map((theme) => (
+        <img
+          key={theme}
+          src={`/home/phone-${locale}-${theme}-${screen}.webp`}
+          alt={alt}
+          width={390}
+          height={844}
+          loading="lazy"
+          decoding="async"
+          className={cn("h-auto w-full", theme === "light" ? "block dark:hidden" : "hidden dark:block")}
+        />
+      ))}
+    </PhoneFrame>
   );
 }
 
@@ -192,9 +199,21 @@ export function FeatureRow({ f, index, t }: { f: (typeof FEATURES)[number]; inde
           <p>{t(`f${f.key}2`)}</p>
         </div>
       </div>
-      <div className="relative flex h-[440px] justify-center overflow-hidden rounded-[32px] bg-rp-accent-tint pt-12 regular:h-[560px] regular:pt-16">
+      <div
+        className={cn(
+          "relative flex justify-center overflow-hidden rounded-[32px] bg-rp-accent-tint pt-12 regular:pt-16",
+          // The screenshots are cut at the panel's foot; the demo is shown whole, whatever the text size.
+          f.key === "Amal" ? "pb-12 regular:min-h-[560px]" : "h-[440px] regular:h-[560px]",
+        )}
+      >
         <ArchLines className="absolute inset-x-0 bottom-0 mx-auto h-[92%] text-rp-accent/40" />
-        <Phone screen={f.screen} alt={t("shotAlt", { screen: tag })} className="relative w-[260px] self-start regular:w-[276px]" />
+        {f.key === "Amal" ? (
+          <PhoneFrame className="relative w-[288px] max-w-full self-start">
+            <AmalDemo />
+          </PhoneFrame>
+        ) : (
+          <Phone screen={f.screen} alt={t("shotAlt", { screen: tag })} className="relative w-[260px] self-start regular:w-[276px]" />
+        )}
       </div>
     </li>
   );
