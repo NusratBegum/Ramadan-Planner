@@ -6,7 +6,6 @@ const config: CapacitorConfig = {
   appId: "space.tahmid.ramadanplanner",
   appName: "Ramadan Planner",
   webDir: "native/www",
-  backgroundColor: "#F3F8F6",
   server: {
     url: "https://ramadan.tahmid.space",
     errorPath: "index.html",
@@ -27,8 +26,9 @@ const config: CapacitorConfig = {
     limitsNavigationsToAppBoundDomains: true,
   },
   plugins: {
-    // Light status bar icons over the teal bar.
-    SystemBars: { style: "DARK", insetsHandling: "native" },
+    // Status bar icons follow the phone's light or dark mode, as the site does; without a backgroundColor so does the
+    // strip behind them.
+    SystemBars: { style: "DEFAULT", insetsHandling: "native" },
   },
 };
 

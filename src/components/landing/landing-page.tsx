@@ -208,7 +208,7 @@ export function LandingPage({
   });
   const weekday = (() => {
     try {
-      return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { weekday: "long", timeZone }).format(now);
+      return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD-u-nu-beng" : "en-GB", { weekday: "long", timeZone }).format(now);
     } catch {
       return "";
     }

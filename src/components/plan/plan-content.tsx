@@ -60,7 +60,7 @@ const subscribeNoop = () => () => {};
 /** "শুক্রবার, ২০ ফেব্রুয়ারি" for a YYYY-MM-DD date (null on the server, the date is the device's). */
 function longDate(iso: string, locale: Locale): string {
   const [y, m, d] = iso.split("-").map(Number);
-  const tag = locale === "bn" ? "bn-BD" : "en-GB";
+  const tag = locale === "bn" ? "bn-BD-u-nu-beng" : "en-GB";
   const at = new Date(Date.UTC(y, m - 1, d, 12));
   const weekday = new Intl.DateTimeFormat(tag, { weekday: "long", timeZone: "UTC" }).format(at);
   const date = new Intl.DateTimeFormat(tag, { day: "numeric", month: "long", timeZone: "UTC" }).format(at);

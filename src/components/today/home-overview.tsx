@@ -227,7 +227,7 @@ export function HomeOverview({
 /** "শনিবার, ২০ ফেব্রুয়ারি ২০২৭" / "Saturday, 20 February 2027" in the timings' zone. */
 export function longDateOf(now: Date, timeZone: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat(isBnLocale(locale) ? "bn-BD" : "en-GB", {
+    return new Intl.DateTimeFormat(isBnLocale(locale) ? "bn-BD-u-nu-beng" : "en-GB", {
       weekday: "long",
       day: "numeric",
       month: "long",

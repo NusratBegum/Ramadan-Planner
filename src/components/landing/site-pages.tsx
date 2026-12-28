@@ -187,7 +187,7 @@ export function ContactPage({ serverYear }: { serverYear: number }) {
 
 /** "24 December 2026" / "২৪ ডিসেম্বর, ২০২৬" for a YYYY-MM-DD date. */
 const longDate = (iso: string, locale: string) =>
-  new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bn-BD", { dateStyle: "long", timeZone: "UTC" }).format(
+  new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bn-BD-u-nu-beng", { dateStyle: "long", timeZone: "UTC" }).format(
     new Date(`${iso}T00:00:00Z`),
   );
 
