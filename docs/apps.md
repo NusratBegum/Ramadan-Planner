@@ -18,7 +18,8 @@ The iOS (Capacitor) webview may only navigate to the site, the Clerk hosts (`*.c
 `clerk.ramadan.tahmid.space`) and `checkout.stripe.com`. Other links open in the system browser. The Tauri
 window gives the remote site no IPC access and no Tauri permissions. It opens `target="_blank"`, `mailto:` and `tel:`
 links in the user's browser or mail app. On Linux the shell itself asks before the site may use the location or show
-notifications, because WebKitGTK refuses both without asking (`src-tauri/src/linux.rs`).
+notifications, because WebKitGTK refuses both without asking (`src-tauri/src/linux.rs`). On macOS the system asks for the
+location with the text in `src-tauri/Info.plist`; the shell cannot ask for notifications there yet.
 
 ## Build
 

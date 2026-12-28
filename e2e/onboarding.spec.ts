@@ -198,6 +198,16 @@ test.describe("first run", () => {
     await page.getByRole("button", { name: "আমার অবস্থান ব্যবহার করুন" }).click();
     await expect(page.getByRole("status")).toHaveText(/অনুমতি মেলেনি.*জেলা বা শহর খুঁজে নিন/);
   });
+
+  test("a location request that never answers ends with the friendly fallback", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: () => {} } });
+    });
+    await visit(page, "/welcome");
+    await toLocationStep(page);
+    await page.getByRole("button", { name: "আমার অবস্থান ব্যবহার করুন" }).click();
+    await expect(page.getByRole("status")).toHaveText(/অবস্থান পাওয়া গেল না.*জেলা বা শহর খুঁজে নিন/, { timeout: 15_000 });
+  });
 });
 
 test.describe("first run with location allowed", () => {

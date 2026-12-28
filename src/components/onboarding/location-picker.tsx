@@ -196,8 +196,11 @@ export function useLocationPicker({ onSubmit, submitOnRowTap }: { onSubmit?: (lo
       return;
     }
     setGeo("locating");
+    // Some webviews (the Mac app) never answer and ignore `timeout`; a late answer still counts.
+    const giveUp = setTimeout(() => setGeo("unavailable"), 12_000);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        clearTimeout(giveUp);
         // Rounded to 2 decimals before it is kept anywhere.
         const loc = locationFromCoords(pos.coords.latitude, pos.coords.longitude, deviceTimeZone());
         setChoice(loc);
@@ -205,7 +208,10 @@ export function useLocationPicker({ onSubmit, submitOnRowTap }: { onSubmit?: (lo
         setQuery(d ? nameOf(d) : (loc.label ?? ""));
         setGeo(d ? "found" : "abroad");
       },
-      (err) => setGeo(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable"),
+      (err) => {
+        clearTimeout(giveUp);
+        setGeo(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable");
+      },
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 },
     );
   }
