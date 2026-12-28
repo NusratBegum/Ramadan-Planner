@@ -5,11 +5,11 @@ import { usePathname } from "@/hooks/use-pathname";
 import { useTranslations } from "@/i18n/use-intl";
 import { BrandMark } from "@/components/icons/brand-mark";
 import { cn } from "@/lib/utils";
-import { LUCIDE_STROKE, PRIMARY_NAV, SECONDARY_NAV, SETTINGS_HREF, isNavActive, type NavItem } from "./nav-items";
+import { APP_NAV, LUCIDE_STROKE, PRIMARY_NAV, WORSHIP_NAV, isNavActive, type NavItem } from "./nav-items";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
 // Sidebar (regular, >=835px; v4): 264 wide on bg/bar with a hairline rule. Brand row (40 teal tile + crescent, app
-// name), the four primary destinations, a "More tools" group, Settings at the foot. Rows 44 tall, inset 16, radius
+// name), the four primary destinations, a "Worship" group, Settings (and Admin, for admins) at the foot. Rows 44 tall, inset 16, radius
 // 12; icon 24 + Body 17; the selected row on fill/tonal in text/selected. AppShell offsets the content by
 // SIDEBAR_WIDTH_CLASS. Text & Theme and the language live in the toolbar.
 
@@ -40,8 +40,6 @@ export function DesktopSidebar() {
   const t = useTranslations("nav");
   const tCommon = useTranslations("common");
   const isAdmin = useIsAdmin();
-  const settings = SECONDARY_NAV.find((i) => i.href === SETTINGS_HREF);
-  const tools = SECONDARY_NAV.filter((i) => i.href !== SETTINGS_HREF && (!i.adminOnly || isAdmin));
 
   return (
     <aside className="hidden regular:fixed regular:inset-y-0 regular:left-0 regular:z-30 regular:flex regular:w-[264px] regular:flex-col border-r border-rp-rule bg-rp-bar">
@@ -61,17 +59,17 @@ export function DesktopSidebar() {
             <NavLink key={item.href} item={item} pathname={pathname} label={t(item.shortKey ?? item.labelKey)} />
           ))}
         </ul>
-        <h2 className="rp-caption mt-6 mb-2 px-3 text-rp-muted">{t("moreTools")}</h2>
+        <h2 className="rp-caption mt-6 mb-2 px-3 text-rp-muted">{t("worship")}</h2>
         <ul className="flex flex-col gap-1">
-          {tools.map((item) => (
+          {WORSHIP_NAV.map((item) => (
             <NavLink key={item.href} item={item} pathname={pathname} label={t(item.shortKey ?? item.labelKey)} />
           ))}
         </ul>
-        {settings ? (
-          <ul className="mt-auto flex flex-col pt-4">
-            <NavLink item={settings} pathname={pathname} label={t(settings.labelKey)} />
-          </ul>
-        ) : null}
+        <ul className="mt-auto flex flex-col gap-1 pt-4">
+          {APP_NAV.filter((i) => !i.adminOnly || isAdmin).map((item) => (
+            <NavLink key={item.href} item={item} pathname={pathname} label={t(item.labelKey)} />
+          ))}
+        </ul>
       </nav>
     </aside>
   );

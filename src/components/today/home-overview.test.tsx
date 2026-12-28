@@ -328,7 +328,7 @@ describe("feature tiles", () => {
     const section = screen.getByRole("region", { name: "আরও যা কাজে লাগবে" });
     const links = within(section).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/quran", "/duas", "/tasbih", "/zakat"]);
-    expect(links.map((a) => a.textContent)).toEqual(["কুরআন", "দোয়া ও যিকির", "তাসবিহ", "যাকাত হিসাব"]);
+    expect(links.map((a) => a.textContent)).toEqual(["কুরআন", "দোয়া", "তাসবিহ", "যাকাত ও ফিতরা"]);
     expect(FEATURE_TILES).toHaveLength(4);
   });
 });
@@ -364,7 +364,7 @@ describe("today's plan preview (a small link; tracking lives on /plan)", () => {
 
   it("shows no count before the list is known, and English labels in en", async () => {
     await renderInRouter(<PlanPreview state={planState(rows, { ready: false })} />, "en");
-    expect(screen.getByRole("heading")).toHaveTextContent(/^Today's amal$/);
+    expect(screen.getByRole("heading")).toHaveTextContent(/^Today's deeds$/);
   });
 });
 

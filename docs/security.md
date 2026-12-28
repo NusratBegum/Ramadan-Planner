@@ -59,7 +59,7 @@ How the hosts were found:
 - **Cloudflare Web Analytics**: the beacon loads from `static.cloudflareinsights.com` (tag in `src/routes/__root.tsx`) and posts page views and Core Web Vitals to `cloudflareinsights.com`. Cookie-free; no Cloudflare proxy in front of the site.
 - **Sentry**: the browser SDK (`src/lib/monitoring.ts`, only when `VITE_SENTRY_DSN` is set) posts events to `<org>.ingest.us.sentry.io`.
 - **Microsoft Clarity**: only when `VITE_CLARITY_PROJECT_ID` is set, on the public pages (`/`, `/features`, `/pricing`, `/contact`, `/privacy`), never in the store apps or under Do Not Track, and only after the visitor allows it in the cookie banner (`src/lib/consent.ts`; changed or withdrawn on `/privacy#recordings`); the tag loads from `www.clarity.ms`, its script from `scripts.clarity.ms`, and it posts to `*.clarity.ms`.
-- **Peace AI search**: /ask posts the question from the browser to the public `peace-api` edge function on `nbsbfhtsnitkchclxlwx.supabase.co` (URL in `src/config/peace-api.ts`).
+- **Peace AI search**: the Quran search ("Search by meaning", only when pressed) posts the search words from the browser to the public `peace-api` edge function on `nbsbfhtsnitkchclxlwx.supabase.co` (URL in `src/config/peace-api.ts`).
 - **Stripe**: Checkout is a top-level redirect to `checkout.stripe.com`. Stripe.js and its frames are on `js.stripe.com`, and its API is `api.stripe.com`.
 
 Notes:

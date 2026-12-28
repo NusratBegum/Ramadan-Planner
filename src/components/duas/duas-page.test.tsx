@@ -24,7 +24,10 @@ describe("DuasPage", () => {
         <DuasPage />
       </WithIntl>,
     );
-    expect(screen.getByRole("heading", { level: 1, name: "দোয়া ও যিকির" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "দোয়া ও তাসবিহ" })).toBeInTheDocument();
+    const tabs = screen.getByRole("navigation", { name: "দোয়া ও তাসবিহ" });
+    expect(within(tabs).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/duas", "/tasbih"]);
+    expect(within(tabs).getByRole("link", { name: "দোয়া" })).toHaveAttribute("aria-current", "page");
     const nav = screen.getByRole("navigation", { name: "দোয়ার বিভাগ" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["#duas-iftar", "#duas-lastTen"]);
@@ -61,7 +64,7 @@ describe("DuasPage", () => {
         <DuasPage />
       </WithIntl>,
     );
-    expect(screen.getByRole("heading", { level: 1, name: "Duas & Adhkar" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Duas & Tasbihs" })).toBeInTheDocument();
     expect(screen.getAllByText("1 dua")).toHaveLength(2);
     expect(screen.getByText("Source: Tirmidhi 3513")).toBeInTheDocument();
   });

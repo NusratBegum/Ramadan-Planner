@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
+import type { ComponentProps } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WithIntl } from "@/components/prayer/test-utils";
 import { localTodayISO } from "@/lib/local-day";
 import { TasbihContent } from "./tasbih-content";
+
+// The tabs link to /duas; these tests need no router.
+vi.mock("@/components/shared/link", () => ({ Link: (props: ComponentProps<"a">) => <a {...props} /> }));
 
 afterEach(() => {
   cleanup();
@@ -17,6 +21,12 @@ function setTarget(value: string) {
 }
 
 describe("tasbih custom target", () => {
+  it("is a tab of the duas and tasbih page", () => {
+    render(<WithIntl><TasbihContent /></WithIntl>);
+    expect(screen.getByRole("heading", { level: 1, name: "দোয়া ও তাসবিহ" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "তাসবিহ" })).toHaveAttribute("aria-current", "page");
+  });
+
   it("accepts either digit set", () => {
     render(<WithIntl><TasbihContent /></WithIntl>);
     setTarget("৫০");

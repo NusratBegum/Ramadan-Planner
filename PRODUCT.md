@@ -118,26 +118,26 @@ Decided with the founder on 2026-11-06. "Hidden" features are switched off in `s
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| আজ (Home): next prayer, Sehri/Iftar, five prayers, one sourced card, link to today's amal | Live | Detailed tracking lives on /plan only. |
+| আজ (Home): next prayer, Sehri/Iftar, five prayers, one sourced card, link to today's deeds | Live | Detailed tracking lives on /plan only. |
 | সেহরি ও ইফতারের সময়সূচি (Timetable) | Live | Stored district, else Dhaka (Asia/Dhaka), never the device's UTC. |
-| আমল (Daily amal planner) with নামাজ ট্র্যাকার, কুরআন খতম, আমার লক্ষ্য, রমজান ডায়েরি | Live | One record per action (no duplicate tracking). |
+| আমল (Daily Deeds planner) with নামাজ ট্র্যাকার, কুরআন খতম, আমার লক্ষ্য, রমজান ডায়েরি | Live | One record per action (no duplicate tracking). |
 | শেষ দশ রাত (Last ten nights view) | Live | Inside /plan from day 21. |
 | কুরআন (Quran reader) | Live | |
-| দোয়া ও যিকির (Duas) | Live | Three sourced Ramadan duas; the niyyah and iftar Arabic lines await scholar review. |
-| তাসবিহ, যাকাত হিসাব, রিমাইন্ডার, সাদাকা ও সহযোগিতা, সেটিংস | Live | Zakat asks for the nisab; no sample price. |
+| দোয়া ও তাসবিহ (Duas & Tasbihs) | Live | Three sourced Ramadan duas; the niyyah and iftar Arabic lines await scholar review. |
+| যাকাত ও ফিতরা, রিমাইন্ডার, সাদাকা ও সহযোগিতা, সেটিংস | Live | Zakat asks for the nisab; no sample price. |
 | হাদিস (Hadith) | Hidden (not ready) | English edition names in the Bengali UI, duplicated counts, no reading flow. |
 | ইসলামিক বই (Books), ইসলামিক কুইজ (Quiz) | Hidden (not ready) | Placeholders only. |
-| Announcements | Live | Own page under More, with a notice on Today. |
-| Quran and hadith search | Live | Available at /ask. |
+| Announcements | Live | A notice on Today while there is one, linking to its own page; not in the menu. |
+| Quran search by meaning | Live | Inside the Quran search (/ask redirects there); ayahs only, hadith wait for review. |
 | Donations (bKash/Nagad, card), qibla, widgets, per-prayer adhan, native app | Planned | See Open decisions and the mobile research. |
 
 ## Terminology and navigation
 
 Approved names (bn / en). Use them in the nav, page titles, tiles, the More sheet and SEO titles.
 
-- Bottom nav, always with text labels: আজ / Today · সময়সূচি / Timetable · আমল / Amal · কুরআন / Quran · আরও / More.
-- More sheet and side nav: দোয়া ও যিকির / Duas & Adhkar · তাসবিহ / Digital Tasbih · যাকাত হিসাব / Zakat Calculator · নামাজ ও সেহরি-ইফতার রিমাইন্ডার / Prayer & Sehri-Iftar Reminders · সাদাকা ও সহযোগিতা / Sadaqah & Support · সেটিংস / Settings (Hadith, Books and Quiz are hidden).
-- Page and section names: আজ / Today; নামাজের সময় / Prayer Times; সেহরি ও ইফতারের সময়সূচি / Sehri & Iftar Timetable; আমল / Amal, with আজকের আমল / Today's Amal, নামাজ ট্র্যাকার / Salah Tracker, কুরআন খতম / Quran Khatm, আমার লক্ষ্য / My Goals, রমজান ডায়েরি / Ramadan Journal; শেষ দশ রাত / Last Ten Nights (Laylatul Qadr is explained inside the view); যেখানে থেমেছিলেন / Continue Reading; আপনার জেলা / Choose Your District; লেখা ও থিম / Text & Theme.
+- Bottom nav, always with text labels: আজ / Today · সময়সূচি / Timetable · আমল / Daily Deeds · কুরআন / Quran · আরও / More.
+- More sheet and side nav, under ইবাদত / Worship: আমার রমজান / My Ramadan · দোয়া ও তাসবিহ / Duas & Tasbihs (one page, two tabs) · কিবলা / Qibla · যাকাত ও ফিতরা / Zakat & Fitra; then সেটিংস / Settings. Reminders (the bell and Settings), Support (Settings) and announcements (Today) have no menu entry; Hadith, Books and Quiz are hidden.
+- Page and section names: আজ / Today; নামাজের সময় / Prayer Times; সেহরি ও ইফতারের সময়সূচি / Sehri & Iftar Timetable; আমল / Daily Deeds, with আজকের আমল / Today's Deeds, নামাজ ট্র্যাকার / Salah Tracker, কুরআন খতম / Quran Khatm, আমার লক্ষ্য / My Goals, রমজান ডায়েরি / Ramadan Journal; শেষ দশ রাত / Last Ten Nights (Laylatul Qadr is explained inside the view); যেখানে থেমেছিলেন / Continue Reading; আপনার জেলা / Choose Your District; লেখা ও থিম / Text & Theme.
 - "দোয়া" is the only spelling. English copy is sentence case except these feature names.
 - Copy is gentle: no red or failure states for unfinished amal, no streak-loss warnings, no sample numbers shown as the user's data.
 

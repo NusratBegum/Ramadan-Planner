@@ -22,7 +22,7 @@ describe("content security policy", () => {
     expect(directive("connect-src")).toContain("https://*.protect.clerk.com:*");
     // The location picker's worldwide city search calls Open-Meteo geocoding from the browser.
     expect(directive("connect-src")).toContain("https://geocoding-api.open-meteo.com");
-    // /ask calls the Peace AI search edge function from the browser.
+    // The Quran search by meaning calls the Peace AI search edge function from the browser.
     expect(directive("connect-src")).toContain("https://nbsbfhtsnitkchclxlwx.supabase.co");
     expect(directive("img-src")).toContain("https://img.clerk.com");
     expect(directive("script-src")).toEqual(expect.arrayContaining(["'self'", "https://va.vercel-scripts.com", "https://js.stripe.com"]));

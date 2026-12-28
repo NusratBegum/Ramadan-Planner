@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
-import { BookOpenText, CalendarClock, CalendarHeart, LayoutGrid, ListChecks, Megaphone, Search, Settings, ShieldCheck, SunMedium } from "lucide-react";
+import { BookOpenText, CalendarClock, CalendarHeart, LayoutGrid, ListChecks, Settings, ShieldCheck, SunMedium } from "lucide-react";
 import { isHiddenPath } from "@/config/features";
-import { BellIcon, DuaIcon, HadithIcon, HeartIcon, KaabaIcon, TasbihIcon, ZakatIcon } from "@/components/icons/islamic-icons";
+import { DuaIcon, HadithIcon, KaabaIcon, ZakatIcon } from "@/components/icons/islamic-icons";
 
 // One list of app destinations for the tab bar, the "More" sheet and the sidebar. UI destinations use lucide
 // (stroke 1.75, as in Figma page 10); Islamic tools keep the founder's Hugeicons Islamic set.
@@ -18,20 +18,9 @@ export type NavLabelKey =
   | "quran"
   | "quranShort"
   | "duas"
-  | "duasShort"
-  | "tasbih"
-  | "tasbihShort"
   | "zakat"
-  | "zakatShort"
   | "qibla"
   | "hadith"
-  | "ask"
-  | "books"
-  | "quiz"
-  | "reminders"
-  | "remindersShort"
-  | "support"
-  | "announcements"
   | "settings"
   | "progress"
   | "admin";
@@ -43,7 +32,6 @@ export interface NavItem {
   labelKey: NavLabelKey;
   /** The short label (tab bar and sidebar); defaults to `labelKey`. */
   shortKey?: NavLabelKey;
-  /** Only shown to signed-in users. */
   /** Shown only to admins (see useIsAdmin). */
   adminOnly?: boolean;
 }
@@ -66,29 +54,36 @@ export const PRIMARY_NAV: NavItem[] = [
 /** The fifth tab (opens the More sheet). */
 export const MORE_ICON: NavIcon = LayoutGrid;
 
-/**
- * Everything else, listed in the More sheet (compact, medium) and the sidebar's "More tools" group (regular).
- * Settings sits at the sidebar's foot. Features switched off in src/config/features.ts are left out.
- */
-export const SECONDARY_NAV: NavItem[] = ([] as NavItem[]).concat([
+/** The "Worship" group of the sidebar and the More sheet. Features switched off in src/config/features.ts are left out. */
+export const WORSHIP_NAV: NavItem[] = ([] as NavItem[]).concat([
   { href: "/progress", icon: CalendarHeart, labelKey: "progress" },
+  { href: "/duas", icon: DuaIcon, labelKey: "duas" },
   { href: "/qibla", icon: KaabaIcon, labelKey: "qibla" },
-  { href: "/duas", icon: DuaIcon, labelKey: "duas", shortKey: "duasShort" },
-  { href: "/tasbih", icon: TasbihIcon, labelKey: "tasbih", shortKey: "tasbihShort" },
-  { href: "/zakat", icon: ZakatIcon, labelKey: "zakat", shortKey: "zakatShort" },
+  { href: "/zakat", icon: ZakatIcon, labelKey: "zakat" },
   { href: "/hadith", icon: HadithIcon, labelKey: "hadith" },
-  { href: "/ask", icon: Search, labelKey: "ask" },
-  { href: "/reminders", icon: BellIcon, labelKey: "reminders", shortKey: "remindersShort" },
-  { href: "/announcements", icon: Megaphone, labelKey: "announcements" },
-  { href: "/support", icon: HeartIcon, labelKey: "support" },
+]).filter((item) => !isHiddenPath(item.href));
+
+/** The app's own pages: the sidebar's foot and the end of the More sheet. */
+export const APP_NAV: NavItem[] = [
   { href: SETTINGS_HREF, icon: Settings, labelKey: "settings" },
   { href: "/admin/announcements", icon: ShieldCheck, labelKey: "admin", adminOnly: true },
-]).filter((item) => !isHiddenPath(item.href));
+];
+
+/** Everything behind the fifth tab. */
+export const SECONDARY_NAV: NavItem[] = [...WORSHIP_NAV, ...APP_NAV];
+
+/** Pages without a menu entry of their own, by the item they belong to. */
+const ALSO_UNDER: Record<string, RegExp> = {
+  // The district timetables.
+  [TIMETABLE_HREF]: /^\/sehri-iftar(\/|$)/,
+  // The other tab of the duas page.
+  "/duas": /^\/tasbih(\/|$)/,
+  // Rows of the settings list.
+  [SETTINGS_HREF]: /^\/(reminders|support)(\/|$)/,
+};
 
 /** Active when the path is the item's path or below it (hash-only links never match). */
 export function isNavActive(pathname: string, href: string): boolean {
   if (href.includes("#")) return false;
-  // The district timetables (/sehri-iftar/...) belong to the timetable tab.
-  if (href === TIMETABLE_HREF && /^\/sehri-iftar(\/|$)/.test(pathname)) return true;
-  return pathname === href || pathname.startsWith(`${href}/`);
+  return pathname === href || pathname.startsWith(`${href}/`) || (ALSO_UNDER[href]?.test(pathname) ?? false);
 }

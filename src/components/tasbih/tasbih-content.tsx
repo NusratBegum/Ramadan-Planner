@@ -10,6 +10,7 @@ import { formatLocalizedNumber, parseLocalizedNumber } from "@/lib/locale-number
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { DuasTabs } from "@/components/duas/duas-tabs";
 import { DIVIDER } from "@/components/settings/location-prayer-card";
 import { pruneLocalHistory } from "@/lib/local-history";
 import { migrateUtcDayKey } from "@/lib/local-day";
@@ -43,7 +44,6 @@ function readTasbihState(key: string): TasbihState {
 }
 
 export function TasbihContent() {
-  const tNav = useTranslations("nav");
   const tLanding = useTranslations("landing");
   const tTasbih = useTranslations("tasbih");
   const locale = useLocale();
@@ -139,11 +139,8 @@ export function TasbihContent() {
   const round = Math.floor((reached ? count - 1 : count) / target) + 1;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-      <div className="space-y-1">
-        <h1 className="rp-large-title text-rp-ink">{tNav("tasbih")}</h1>
-        <p className="rp-small text-rp-muted">{tLanding("featureTasbihDesc")}</p>
-      </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <DuasTabs current="/tasbih" intro={tLanding("featureTasbihDesc")} />
 
       {/* Target presets above the counter (Figma page 12, D8). */}
       <div role="group" aria-label={tTasbih("targetTitle")} className="flex flex-wrap gap-2">
