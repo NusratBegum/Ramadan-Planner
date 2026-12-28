@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { switchLocaleAction } from "@/actions/locale";
 import { Link } from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
+import type { StoredLocation } from "@/lib/user-location";
 import { cn } from "@/lib/utils";
 
 /** Toggles bn/en and re-runs the root loader so the new locale's messages render. */
@@ -26,6 +27,17 @@ export function useLocaleSwitch() {
     });
   };
   return { switchLocale, isPending };
+}
+
+/** Call after saving a place: a visitor who has not picked a language gets that place's (getUserLocale on the server). */
+export function useLocaleFollowsPlace() {
+  const router = useRouter();
+  const locale = useLocale();
+  return (loc: StoredLocation) => {
+    if (loc.kind === "default" || (loc.country === "BD") === (locale === "bn")) return;
+    // Offline the messages cannot be reloaded; the next page load has the language.
+    if (navigator.onLine) void router.invalidate();
+  };
 }
 
 /** 44×44 icon button (HIG hit area) for bar actions: a 24 (or 20) glyph optically centred, no chrome. */

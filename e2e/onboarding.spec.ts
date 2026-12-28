@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
+import { districtById } from "../src/lib/districts";
 import { HYDRATION, test, expect, visit } from "./fixtures";
 
 // First-run onboarding (design system v2, Task 11): a guest without a stored location is sent from /today to
-// /welcome, picks a district (no sign-up) and lands on the Home with that district's times; a reload skips it.
+// /welcome, shares or searches a place (no sign-up) and lands on the Home with its times; a reload skips it.
 
 const TIMINGS = {
   prayerTimes: { fajr: "05:02", sunrise: "06:18", dhuhr: "12:14", asr: "16:18", maghrib: "17:58", isha: "19:12", sehri: "04:57", iftar: "17:58" },
@@ -30,12 +31,14 @@ const hero = (page: Page) => page.getByRole("region", { name: /নামাজ�
 const place = (page: Page) => page.getByTestId("today-location");
 const CONFIRM = "আমার সময় দেখুন";
 
-/** A first visit starts on the welcome (two language buttons); the Bengali one leads to the place step. */
-async function toLocationStep(page: Page) {
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("রমজান প্ল্যানার");
-  await page.getByRole("button", { name: "বাংলায় শুরু করুন" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("আপনার জেলা বেছে নিন");
-  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+const TITLE = "আপনার অবস্থান";
+const LOCATE = "আমার অবস্থান ব্যবহার করুন";
+const storedPlace = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("rp_location") ?? "null"));
+
+/** Search a Bangladesh district and take it. */
+async function search(page: Page, text: string, name: RegExp) {
+  await page.getByRole("combobox", { name: /জায়গার নাম/ }).fill(text);
+  await page.getByRole("option", { name }).click();
 }
 
 test.use({ timezoneId: "Asia/Dhaka", viewport: { width: 390, height: 844 } });
@@ -43,18 +46,20 @@ test.use({ timezoneId: "Asia/Dhaka", viewport: { width: 390, height: 844 } });
 test.describe("first run", () => {
   test.use({ onboarded: false });
 
-  test("pick a district, land on /today with it, and a reload skips onboarding", async ({ page, appErrors, consoleEntries }) => {
+  test("search a district, land on /today with it, and a reload skips onboarding", async ({ page, appErrors, consoleEntries }) => {
     const timingUrls = await mockApis(page);
     await visit(page, "/today");
     await expect(page).toHaveURL(/\/welcome$/);
-    await toLocationStep(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
     // While gated the Home fetched nothing; and the welcome fetches none either, so nothing asked for a
     // position.
     expect(timingUrls.every((u) => /lat=23\.81&lng=90\.41/.test(u))).toBe(true);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
-    // A tap on a popular district finishes onboarding: no separate confirm.
-    await page.getByRole("button", { name: "সিলেট", exact: true }).click();
+    // No list of districts to choose from: the position, or a search.
+    await expect(page.getByRole("button", { name: "সিলেট", exact: true })).toHaveCount(0);
+    await search(page, "সিলেট", /সিলেট/);
+    await page.getByRole("button", { name: CONFIRM }).click();
 
     await expect(page).toHaveURL(/\/today$/);
     await expect(place(page)).toHaveText("সিলেট");
@@ -78,29 +83,25 @@ test.describe("first run", () => {
     expect(consoleEntries.filter((e) => HYDRATION.test(e.text))).toEqual([]);
   });
 
-  test("welcome: the server sends the two language buttons; the English one switches and continues", async ({ page, appErrors }) => {
+  test("welcome: a language picked there switches at once and wins over the place", async ({ page, appErrors }) => {
     await mockApis(page);
-    const res = await visit(page, "/welcome");
-    const html = await res!.text();
-    expect(html).toContain("বাংলায় শুরু করুন");
-    expect(html).toContain("Continue in English");
-    await page.getByRole("button", { name: "Continue in English" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Choose your location");
+    await visit(page, "/welcome");
+    await page.getByRole("radio", { name: "English" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your location");
+    await page.getByRole("combobox", { name: /search for a place/ }).fill("Sylhet");
+    await page.getByRole("option", { name: /Sylhet/ }).click();
+    await page.getByRole("button", { name: "Show my times" }).click();
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(place(page)).toHaveText("Sylhet");
+    await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("button", { name: "Not now, show Dhaka times" })).toBeVisible();
     expect(appErrors()).toEqual([]);
   });
 
-  test("browser back and forward move between steps; back from Today never reopens onboarding", async ({ page }) => {
+  test("back from Today never reopens onboarding", async ({ page }) => {
     await mockApis(page);
     await visit(page, "/");
     await visit(page, "/welcome");
-    await toLocationStep(page);
-    await expect(page).toHaveURL(/\?step=location$/);
-    await page.goBack();
-    await expect(page.getByRole("button", { name: "বাংলায় শুরু করুন" })).toBeVisible();
-    await page.goForward();
-    await expect(page.getByRole("heading", { level: 1, name: "আপনার জেলা বেছে নিন" })).toBeVisible();
     await page.getByRole("button", { name: /এখন নয়.*ঢাকা/ }).click();
     await expect(page).toHaveURL(/\/today$/);
     await page.goBack();
@@ -110,8 +111,7 @@ test.describe("first run", () => {
   test("type a district (old spelling), choose it from the list", async ({ page }) => {
     await mockApis(page);
     await visit(page, "/welcome");
-    await toLocationStep(page);
-    const input = page.getByRole("combobox", { name: /জেলা/ });
+    const input = page.getByRole("combobox", { name: /জায়গার নাম/ });
     await input.fill("chitt");
     await page.getByRole("option", { name: /চট্টগ্রাম/ }).click();
     await expect(input).toHaveValue("চট্টগ্রাম");
@@ -134,8 +134,7 @@ test.describe("first run", () => {
       });
     });
     await visit(page, "/welcome");
-    await toLocationStep(page);
-    const input = page.getByRole("combobox", { name: /জেলা বা শহর/ });
+    const input = page.getByRole("combobox", { name: /জায়গার নাম/ });
     await input.fill("Chicago");
     const option = page.getByRole("option", { name: /শিকাগো/ });
     await expect(option).toBeVisible();
@@ -152,6 +151,8 @@ test.describe("first run", () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("rp_location") ?? "null"))).toMatchObject({
       v: 2, kind: "city", lat: 41.85, lng: -87.65, tz: "America/Chicago", label: "শিকাগো", country: "US", method: 2, school: 0,
     });
+    // The language follows the place, although this visitor connects from Bangladesh.
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect
       .poll(() => timingUrls.some((u) => /tz=America%2FChicago/.test(u) && /cc=US&method=2&school=0/.test(u)))
       .toBe(true);
@@ -160,10 +161,9 @@ test.describe("first run", () => {
   test("an unknown name is not accepted; 'later' uses the Dhaka default", async ({ page }) => {
     await mockApis(page);
     await visit(page, "/welcome");
-    await toLocationStep(page);
-    await page.getByRole("combobox", { name: /জেলা/ }).fill("Atlantis");
+    await page.getByRole("combobox", { name: /জায়গার নাম/ }).fill("Atlantis");
     await page.getByRole("button", { name: CONFIRM }).click();
-    await expect(page).toHaveURL(/\/welcome\?step=location$/);
+    await expect(page).toHaveURL(/\/welcome$/);
     await expect(page.getByText(/কোনো স্থান পাওয়া যায়নি/)).toBeVisible();
 
     await page.getByRole("button", { name: /এখন নয়.*ঢাকা/ }).click();
@@ -194,8 +194,7 @@ test.describe("first run", () => {
       });
     });
     await visit(page, "/welcome");
-    await toLocationStep(page);
-    await page.getByRole("button", { name: "আমার অবস্থান ব্যবহার করুন" }).click();
+    await page.getByRole("button", { name: LOCATE }).click();
     await expect(page.getByRole("status")).toHaveText(/অনুমতি মেলেনি.*জেলা বা শহর খুঁজে নিন/);
   });
 });
@@ -203,22 +202,60 @@ test.describe("first run", () => {
 test.describe("first run with location allowed", () => {
   test.use({ onboarded: false, geolocation: { latitude: 22.3569, longitude: 91.7832 }, permissions: ["geolocation"] });
 
-  test("the device position is rounded and named after the nearest district", async ({ page }) => {
+  test("the position becomes its district, with the official times' coordinates; the position is not kept", async ({ page }) => {
     const timingUrls = await mockApis(page);
     await visit(page, "/welcome");
-    await toLocationStep(page);
-    await page.getByRole("button", { name: "আমার অবস্থান ব্যবহার করুন" }).click();
-    await expect(page.getByRole("status")).toHaveText(/আপনার কাছের জেলা: চট্টগ্রাম/);
+    await page.getByRole("button", { name: LOCATE }).click();
+    await expect(page.getByRole("status")).toHaveText(/আপনি চট্টগ্রাম জেলায় আছেন/);
     await page.getByRole("button", { name: CONFIRM }).click();
     await expect(page).toHaveURL(/\/today$/);
     await expect(place(page)).toHaveText("চট্টগ্রাম");
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("rp_location") ?? "null"))).toMatchObject({
-      kind: "geo",
-      districtId: "chattogram",
-      lat: 22.36,
-      lng: 91.78,
-    });
-    await expect.poll(() => timingUrls.some((u) => /lat=22\.36&lng=91\.78/.test(u))).toBe(true);
+    const { lat, lng } = districtById("chattogram")!;
+    expect(await storedPlace(page)).toMatchObject({ kind: "district", districtId: "chattogram", lat, lng });
+    await expect.poll(() => timingUrls.some((u) => u.includes(`lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}`))).toBe(true);
+    expect(timingUrls.some((u) => /lat=22\.36&lng=91\.78/.test(u))).toBe(lat === 22.36 && lng === 91.78);
+  });
+
+  test("a wrong guess is corrected with a nearby district", async ({ page }) => {
+    await mockApis(page);
+    await visit(page, "/welcome");
+    await page.getByRole("button", { name: LOCATE }).click();
+    const nearby = page.getByRole("list", { name: "আশপাশের জেলা" }).getByRole("button");
+    await expect(nearby).toHaveCount(3);
+    await expect(nearby.first()).toHaveAttribute("aria-pressed", "true");
+    const other = (await nearby.nth(1).textContent())!;
+    await nearby.nth(1).click();
+    await expect(nearby.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: CONFIRM }).click();
+    await expect(place(page)).toHaveText(other);
+  });
+});
+
+test.describe("location allowed abroad", () => {
+  test.use({
+    onboarded: false, geolocation: { latitude: 51.5074, longitude: -0.1278 }, permissions: ["geolocation"], timezoneId: "Europe/London",
+    extraHTTPHeaders: { "x-vercel-ip-country": "GB" },
+  });
+
+  test("the interface is English and the times are for the rounded position", async ({ page }) => {
+    const timingUrls = await mockApis(page);
+    await visit(page, "/welcome");
+    await page.getByRole("button", { name: "Use my location" }).click();
+    await expect(page.getByRole("status")).toHaveText(/Found you: London/);
+    await page.getByRole("button", { name: "Show my times" }).click();
+    await expect(place(page)).toHaveText("London");
+    expect(await storedPlace(page)).toMatchObject({ kind: "geo", lat: 51.51, lng: -0.13, tz: "Europe/London", country: "GB" });
+    await expect.poll(() => timingUrls.some((u) => /tz=Europe%2FLondon&lat=51\.51&lng=-0\.13/.test(u))).toBe(true);
+  });
+
+  test("a place set in Bangladesh switches the interface to Bengali", async ({ page }) => {
+    await mockApis(page);
+    await visit(page, "/welcome");
+    await page.getByRole("combobox", { name: /search for a place/ }).fill("Sylhet");
+    await page.getByRole("option", { name: /Sylhet/ }).click();
+    await page.getByRole("button", { name: "Show my times" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+    await expect(place(page)).toHaveText("সিলেট");
   });
 });
 
@@ -227,16 +264,16 @@ test("Today's location button opens the location sheet; Done saves the district 
   await visit(page, "/today");
   await expect(place(page)).toHaveText("ঢাকা");
   await place(page).click();
-  const sheet = page.getByRole("dialog", { name: "আপনার জেলা বেছে নিন" });
+  const sheet = page.getByRole("dialog", { name: TITLE });
   await expect(sheet).toBeVisible();
-  await sheet.getByRole("button", { name: "সিলেট", exact: true }).click();
+  await search(page, "সিলেট", /সিলেট/);
   await sheet.getByRole("button", { name: "সম্পন্ন" }).click();
   await expect(sheet).toBeHidden();
   await expect(place(page)).toHaveText("সিলেট");
   await expect.poll(() => timingUrls.some((u) => /lat=24\.90&lng=91\.87/.test(u))).toBe(true);
   // Cancel leaves the choice as it was.
   await place(page).click();
-  await sheet.getByRole("button", { name: "চট্টগ্রাম", exact: true }).click();
+  await search(page, "চট্টগ্রাম", /চট্টগ্রাম/);
   await sheet.getByRole("button", { name: "বাতিল" }).click();
   await expect(place(page)).toHaveText("সিলেট");
 });
@@ -323,13 +360,10 @@ test("the place in the landing's live card switches without leaving the page", a
   await visit(page, "/");
   const today = page.getByTestId("landing-sample");
   await today.getByRole("button", { name: "আজ · ঢাকা" }).click();
-  await page.getByRole("menuitemradio", { name: "সিলেট" }).click();
+  await search(page, "সিলেট", /সিলেট/);
+  await page.getByRole("dialog").getByRole("button", { name: "সম্পন্ন" }).click();
   await expect(today).toContainText("আজ · সিলেট");
   await expect.poll(() => timingUrls.some((u) => /lat=24\.90&lng=91\.87/.test(u))).toBe(true);
   await expect(page).toHaveURL(/\/$/);
-  // Every other place is in the full picker.
-  await today.getByRole("button", { name: "আজ · সিলেট" }).click();
-  await page.getByRole("menuitem", { name: "অবস্থান বেছে নিন" }).click();
-  await expect(page.getByRole("dialog").getByRole("combobox", { name: /জেলা/ })).toBeVisible();
 });
 });

@@ -5,7 +5,7 @@
 - TanStack Start (TanStack Router file routes in `src/routes/`, Vite, Nitro with the Vercel preset), React 19
 - Pages render on the server (SSR) and hydrate; route loaders fetch data through server functions (`createServerFn`), whose bodies live in server-only modules under `src/server/`
 - shadcn/ui + Tailwind CSS 4
-- use-intl with Bengali as the default locale and English second (locale stored in the `NEXT_LOCALE` cookie, read by the root loader)
+- use-intl with Bengali in Bangladesh and English elsewhere (a picked locale is stored in the `NEXT_LOCALE` cookie, read by the root loader; see [I18N.md](I18N.md))
 
 ## Auth
 
