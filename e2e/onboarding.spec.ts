@@ -234,6 +234,51 @@ test.describe("first run with location allowed", () => {
   });
 });
 
+test.describe("a slow location request", () => {
+  test.use({ onboarded: false });
+  // Like Chrome on Android: `timeout` also runs while the permission question is open. No answer when `after` is null.
+  const answerAfter = (page: Page, after: number | null) =>
+    page.addInitScript((ms) => {
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: {
+          getCurrentPosition: (ok: (p: unknown) => void, fail: (e: unknown) => void, { timeout }: { timeout: number }) => {
+            if (ms === null) return;
+            if (timeout < ms) setTimeout(() => fail({ code: 3, PERMISSION_DENIED: 1 }), timeout);
+            else setTimeout(() => ok({ coords: { latitude: 22.3569, longitude: 91.7832 } }), ms);
+          },
+        },
+      });
+    }, after);
+
+  test("one that never answers ends with the friendly fallback, and can be tried again", async ({ page }) => {
+    await answerAfter(page, null);
+    await visit(page, "/welcome");
+    await page.getByRole("button", { name: LOCATE }).click();
+    await expect(page.getByRole("button", { name: LOCATE })).toBeDisabled();
+    await expect(page.getByRole("status")).toHaveText(/অবস্থান পাওয়া গেল না.*জেলা বা শহর খুঁজে নিন/, { timeout: 15_000 });
+    await expect(page.getByRole("button", { name: LOCATE })).toBeEnabled();
+  });
+
+  test("allowing it late still finds the place", async ({ page }) => {
+    await answerAfter(page, 14_000);
+    await visit(page, "/welcome");
+    await page.getByRole("button", { name: LOCATE }).click();
+    await expect(page.getByRole("status")).toHaveText(/অবস্থান পাওয়া গেল না/, { timeout: 13_500 });
+    await expect(page.getByRole("status")).toHaveText(/আপনি চট্টগ্রাম জেলায় আছেন/, { timeout: 5_000 });
+  });
+
+  test("a late answer does not replace a place searched meanwhile", async ({ page }) => {
+    await answerAfter(page, 4_000);
+    await visit(page, "/welcome");
+    await page.getByRole("button", { name: LOCATE }).click();
+    await search(page, "সিলেট", /সিলেট/);
+    await page.waitForTimeout(5_000);
+    await expect(page.getByRole("combobox", { name: /জায়গার নাম/ })).toHaveValue("সিলেট");
+    await expect(page.getByRole("status")).toHaveText("");
+  });
+});
+
 test.describe("location allowed abroad", () => {
   test.use({
     onboarded: false, geolocation: { latitude: 51.5074, longitude: -0.1278 }, permissions: ["geolocation"], timezoneId: "Europe/London",

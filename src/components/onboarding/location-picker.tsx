@@ -30,6 +30,8 @@ export type Suggestion = { kind: "district"; d: District } | { kind: "city"; c: 
 
 /** Wait this long after the last keystroke before searching cities (one request per pause, not per letter). */
 const CITY_DEBOUNCE_MS = 300;
+/** Then the page suggests searching; an answer after this still counts. */
+const LOCATE_GIVE_UP_MS = 12_000;
 
 /** Why a typed name cannot be used as it is. */
 function inputErrorFor(query: string): Exclude<InputError, null> {
@@ -55,6 +57,8 @@ export function useLocationPicker({ onSubmit }: { onSubmit?: (loc: StoredLocatio
   const [cities, setCities] = useState<CityResult[]>([]);
   const [cityStatus, setCityStatus] = useState<CityStatus>("idle");
   const inputRef = useRef<HTMLInputElement>(null);
+  /** The running location request; null once the visitor types or picks instead, so a late answer cannot replace that. */
+  const locating = useRef<{ giveUp: number } | null>(null);
   const nameOf = (d: District) => districtName(d, locale);
 
   // A returning visitor (changing the district) sees the current choice; read after mount (localStorage).
@@ -107,6 +111,13 @@ export function useLocationPicker({ onSubmit }: { onSubmit?: (loc: StoredLocatio
       ]
     : [];
 
+  function stopLocating() {
+    window.clearTimeout(locating.current?.giveUp);
+    locating.current = null;
+    setGeo("idle");
+  }
+  useEffect(() => () => window.clearTimeout(locating.current?.giveUp), []);
+
   function pickSuggestion(s: Suggestion) {
     if (s.kind === "district") pick(s.d);
     else pickCity(s.c);
@@ -120,7 +131,7 @@ export function useLocationPicker({ onSubmit }: { onSubmit?: (loc: StoredLocatio
     setOpen(false);
     setActive(-1);
     setError(null);
-    setGeo("idle");
+    stopLocating();
   }
 
   function pick(d: District) {
@@ -129,7 +140,7 @@ export function useLocationPicker({ onSubmit }: { onSubmit?: (loc: StoredLocatio
     setOpen(false);
     setActive(-1);
     setError(null);
-    setGeo("idle");
+    stopLocating();
   }
 
   /** Another of the nearby districts than the detected one. */
@@ -143,7 +154,7 @@ export function useLocationPicker({ onSubmit }: { onSubmit?: (loc: StoredLocatio
     setOpen(true);
     setActive(-1);
     setError(null);
-    setGeo("idle");
+    stopLocating();
     // Typing replaces an earlier pick unless the text still names it.
     const stillNamed =
       (choice?.districtId && findDistrict(value)?.id === choice.districtId) || (choice?.kind === "city" && choice.label === value);
@@ -196,9 +207,19 @@ export function useLocationPicker({ onSubmit }: { onSubmit?: (loc: StoredLocatio
       setGeo("unavailable");
       return;
     }
+    stopLocating();
     setGeo("locating");
+    // Some webviews (the Mac app) never answer and ignore `timeout`, and Chrome on Android counts the time its
+    // permission question is open: the page's own timer ends the wait, and `timeout` leaves room to answer.
+    const request = { giveUp: window.setTimeout(() => setGeo("unavailable"), LOCATE_GIVE_UP_MS) };
+    locating.current = request;
+    const answered = () => {
+      window.clearTimeout(request.giveUp);
+      return locating.current === request;
+    };
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (!answered()) return;
         // The position itself is never kept: a district in Bangladesh, 2 decimals abroad.
         const found = detectPlace(pos.coords.latitude, pos.coords.longitude, deviceTimeZone());
         if (!found) return setGeo("unavailable");
@@ -207,8 +228,10 @@ export function useLocationPicker({ onSubmit }: { onSubmit?: (loc: StoredLocatio
         setQuery("");
         setGeo(found.near.length ? "found" : "abroad");
       },
-      (err) => setGeo(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable"),
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 },
+      (err) => {
+        if (answered()) setGeo(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable");
+      },
+      { enableHighAccuracy: false, timeout: 60_000, maximumAge: 10 * 60_000 },
     );
   }
 

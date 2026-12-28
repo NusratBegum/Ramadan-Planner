@@ -120,17 +120,21 @@ export function locationFromCoords(lat: number, lng: number, deviceTz: string, n
   };
 }
 
+/** Next to Bangladesh a position cannot tell the country (Agartala is 25 km from a district town): the phone's zone does. */
+const NEIGHBOUR_ZONES = ["Asia/Kolkata", "Asia/Calcutta", "Asia/Yangon", "Asia/Rangoon"];
+
 /**
- * The place for a device position. In Bangladesh it is a district, because only a district has the official times:
- * the one with the nearest town, plus the next nearest for the visitor to correct it (near a border the nearest town
- * can be the neighbour's, whose iftar may be a minute early). Null when a Bangladesh-zone device is not in Bangladesh.
+ * The place for a device position. In Bangladesh, whatever other zone the phone's clock is set to, it is a district,
+ * because only a district has the official times: the one with the nearest town, plus the next nearest for the visitor
+ * to correct it (near a border the nearest town can be the neighbour's, whose iftar may be a minute early). Null when
+ * a Bangladesh-zone device is not in Bangladesh.
+ * shortcut: abroad the zone is the phone's, not the position's; look it up when phones on another zone matter there.
  */
 export function detectPlace(lat: number, lng: number, deviceTz: string): { place: StoredLocation; near: District[] } | null {
-  if (isValidTimeZone(deviceTz) && deviceTz !== BD_TIME_ZONE && deviceTz !== "Asia/Dacca") {
-    return { place: locationFromCoords(lat, lng, deviceTz), near: [] };
-  }
-  const near = nearestDistricts(lat, lng);
-  return near.length ? { place: locationFromDistrict(near[0]), near } : null;
+  const near = NEIGHBOUR_ZONES.includes(deviceTz) ? [] : nearestDistricts(lat, lng);
+  if (near.length) return { place: locationFromDistrict(near[0]), near };
+  if (!isValidTimeZone(deviceTz) || deviceTz === BD_TIME_ZONE || deviceTz === "Asia/Dacca") return null;
+  return { place: locationFromCoords(lat, lng, deviceTz), near };
 }
 
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);

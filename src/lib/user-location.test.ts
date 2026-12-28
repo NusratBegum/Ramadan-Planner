@@ -45,6 +45,8 @@ describe("building a location", () => {
     // The neighbours are offered too: the nearest town can be another district's.
     expect(dhaka.near).toHaveLength(3);
     expect(detectPlace(23.81, 90.41, "Mars/Olympus")!.place.districtId).toBe("dhaka");
+    // A phone in Chattogram whose clock is set to another country.
+    expect(detectPlace(22.3569, 91.7832, "Asia/Bangkok")!.place).toMatchObject({ districtId: "chattogram", tz: "Asia/Dhaka", country: "BD" });
     // A phone still on Bangladesh's zone in London: neither place would be right.
     expect(detectPlace(51.5, -0.12, "Asia/Dhaka")).toBeNull();
   });
