@@ -16,7 +16,9 @@ mobile icons and splash screens.
 
 The iOS (Capacitor) webview may only navigate to the site, the Clerk hosts (`*.clerk.accounts.dev`,
 `clerk.ramadan.tahmid.space`) and `checkout.stripe.com`. Other links open in the system browser. The Tauri
-window gives the remote site no IPC access and no permissions.
+window gives the remote site no IPC access and no Tauri permissions. It opens `target="_blank"`, `mailto:` and `tel:`
+links in the user's browser or mail app. On Linux the shell itself asks before the site may use the location or show
+notifications, because WebKitGTK refuses both without asking (`src-tauri/src/linux.rs`).
 
 ## Build
 
@@ -94,7 +96,8 @@ The icons come from the PWA icons in `public/icons/`.
 
 - The apps load the live site. On Android, Chrome's service worker serves cached pages offline, as on the website.
   On iOS, the offline fallback page shows when the site cannot be reached.
-- The desktop window shows the system webview's own error page when offline. It has no custom fallback yet.
+- On Linux the desktop window shows the offline fallback page when the site cannot be reached and nothing is saved yet.
+  On Windows and macOS it shows the system webview's own error page.
 - Web push works on Android (Chrome, delegated to the app). iOS WKWebView does not support the Push API, so
   reminders in the iOS app need native push (below).
 
@@ -105,4 +108,4 @@ The icons come from the PWA icons in `public/icons/`.
 - Home-screen widgets (prayer and iftar times).
 - Native adhan audio and alarms.
 - In-app purchases, if store rules require them for donations.
-- An offline fallback for the desktop window.
+- An offline fallback for the desktop window on Windows and macOS.

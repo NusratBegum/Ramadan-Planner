@@ -1,7 +1,85 @@
-// Thin desktop shell: the main window (tauri.conf.json) loads the deployed site; no commands or plugins.
+// Thin desktop shell: the main window (tauri.conf.json) loads the deployed site; no commands, no IPC. The shell only
+// answers what the webview cannot: links that belong in the browser or mail app and, on Linux, permission questions
+// and the no-connection page (Windows and macOS webviews ask for permissions themselves).
+#[cfg(target_os = "linux")]
+use tauri::Manager;
+use tauri::{
+  Url,
+  webview::{NewWindowResponse, WebviewWindowBuilder},
+};
+
+#[cfg(target_os = "linux")]
+mod linux;
+
+/// Links the webview cannot show itself; following one would replace the app with an error page.
+fn is_contact_link(url: &Url) -> bool {
+  matches!(url.scheme(), "mailto" | "tel")
+}
+
+/// Whether a link may be handed to the system. Nothing else (file:, custom schemes) leaves the webview.
+fn may_open_outside(url: &Url) -> bool {
+  is_contact_link(url) || matches!(url.scheme(), "http" | "https")
+}
+
+fn open_outside(url: &Url) {
+  if may_open_outside(url)
+    && let Err(e) = tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
+  {
+    eprintln!("could not open the link: {e}");
+  }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
+    .setup(|app| {
+      let config = app.config().app.windows[0].clone();
+      let builder = WebviewWindowBuilder::from_config(app, &config)?
+        .on_navigation(|url| {
+          let contact = is_contact_link(url);
+          if contact {
+            open_outside(url);
+          }
+          !contact
+        })
+        // target="_blank" links (GitHub and the like) open in the browser.
+        .on_new_window(|url, _| {
+          open_outside(&url);
+          NewWindowResponse::Deny
+        })
+        .on_permission_request(|_webview, _kind| {
+          #[cfg(target_os = "linux")]
+          return linux::ask(_webview.app_handle(), _kind);
+          #[cfg(not(target_os = "linux"))]
+          tauri::webview::PermissionResponse::Default
+        });
+      let _window = builder.build()?;
+      #[cfg(target_os = "linux")]
+      linux::prepare(&_window)?;
+      Ok(())
+    })
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn links_go_to_the_right_place() {
+    // (link, leaves the page when followed in place, may open outside)
+    for (link, contact, outside) in [
+      ("mailto:a@example.com?subject=x", true, true),
+      ("tel:+8801", true, true),
+      ("https://github.com/x", false, true),
+      ("https://ramadan.tahmid.space/today", false, true),
+      ("file:///etc/passwd", false, false),
+      ("javascript:alert(1)", false, false),
+      ("vscode://open", false, false),
+    ] {
+      let url = Url::parse(link).unwrap();
+      assert_eq!((is_contact_link(&url), may_open_outside(&url)), (contact, outside), "{link}");
+    }
+  }
 }
