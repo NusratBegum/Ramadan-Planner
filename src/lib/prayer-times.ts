@@ -5,7 +5,7 @@ import type { PrayerTimes, TimingData } from "@/types/database";
 import { HIJRI_MONTHS_BN } from "./hijri-months";
 import { hijriDateOf, localTimingData } from "./local-prayer-times";
 import { loadMoonDecisions } from "./moon-decisions";
-import { MOON_COUNTRY, bdHijriOn, moonMonth, shiftDecisions } from "./moon";
+import { MOON_COUNTRY, hijriOn, moonMonth, shiftDecisions } from "./moon";
 import { officialTimes } from "./official-times";
 import { getHijriAdjustmentParams, hijriOffsetWithAdjust, resolveCountryCode } from "./hijri-offsets";
 
@@ -108,12 +108,12 @@ export async function fetchPrayerTimes(
     };
 }
 
-/** Bangladesh: the Hijri date as the announced months and the founder's moon decisions put it (else the same as AlAdhan's). */
+/** Bangladesh: the Hijri date as the founder's moon decisions put it (the same as AlAdhan's without one). */
 async function moonOf(country: string | undefined, dateISO: string, hijriAdjust = 0): Promise<Partial<TimingData>> {
     if (country !== MOON_COUNTRY) return {};
     const decisions = shiftDecisions(await loadMoonDecisions(country), hijriAdjust);
     const adjustment = hijriOffsetWithAdjust(country, hijriAdjust);
-    const { day, month, year } = bdHijriOn(dateISO, adjustment, hijriAdjust, decisions);
+    const { day, month, year } = hijriOn(dateISO, adjustment, decisions);
     const moon = moonMonth(dateISO, adjustment, decisions);
     return { hijriDate: hijriDateOf({ day: String(day).padStart(2, "0"), month, year: String(year) }), ...(moon ? { moon } : {}) };
 }
