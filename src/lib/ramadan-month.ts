@@ -1,7 +1,7 @@
 // Which Ramadan "My Ramadan" is about, and which calendar date each of its days falls on. Pure: the status (the same
 // /api/ramadan answer the rest of the app shows) and today's local date are parameters.
 import { shiftISO } from "@/lib/local-day";
-import { civilHijri, daysBetween, type MoonDecision } from "@/lib/moon";
+import { daysBetween, hijriOn, type MoonDecision } from "@/lib/moon";
 import { hijriYearForDate, type RamadanStatus } from "@/lib/ramadan-date";
 
 export { daysBetween };
@@ -42,9 +42,9 @@ const makeMonth = (startISO: string, days: number): RamadanMonth => ({
   year: hijriYearForDate(shiftISO(startISO, 14)),
 });
 
-/** The nearest Ramadan on the civil Hijri calendar the app's dates use: this one, else forwards or backwards. */
+/** The nearest Ramadan on the calendar the app's dates use: this one, else forwards or backwards. */
 export function nearestRamadan(fromISO: string, adjustment: number, direction: 1 | -1): RamadanMonth {
-  const inRamadan = (iso: string) => civilHijri(iso, adjustment).month === 9;
+  const inRamadan = (iso: string) => hijriOn(iso, adjustment, []).month === 9;
   let iso = fromISO;
   while (!inRamadan(iso)) iso = shiftISO(iso, direction);
   let start = iso;
@@ -59,7 +59,7 @@ function adjustmentOf(status: Partial<RamadanStatus>, todayISO: string): number 
   const day = Number(status.hijriDay);
   return (
     [0, -1, 1, -2, 2, -3, 3, -4, 4].find((adj) => {
-      const h = civilHijri(todayISO, adj);
+      const h = hijriOn(todayISO, adj, []);
       return h.day === day && h.month === status.hijriMonth;
     }) ?? null
   );
