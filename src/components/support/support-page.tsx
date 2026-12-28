@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { X } from "lucide-react";
+import { Mail, Star, X } from "lucide-react";
 import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { Link } from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
@@ -11,10 +11,14 @@ import { Chip } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  AlertIcon,
+  BookIcon,
   ChevronRightIcon,
+  ClockIcon,
   CodeIcon,
-  DuaIcon,
+  GlobeIcon,
   HeartIcon,
+  ICON_STROKE_WIDTH,
   MosqueIcon,
   ShareIcon,
 } from "@/components/icons/islamic-icons";
@@ -37,6 +41,15 @@ import { PaymentSheet, type Frequency } from "./payment-sheet";
 import { TransparencyCard } from "./transparency-card";
 
 type Selection = number | "other";
+
+/** Ways to help on GitHub; `path` is added to the repository URL. */
+const GITHUB_ROWS = [
+  { key: "star", Icon: Star, path: "" },
+  { key: "code", Icon: CodeIcon, path: "#contributing" },
+  { key: "translate", Icon: GlobeIcon, path: "/issues/new?title=%5BTranslation%5D%3A%20" },
+  { key: "docs", Icon: BookIcon, path: "/tree/main/docs" },
+  { key: "bug", Icon: AlertIcon, path: "/issues/new?template=bug_report.yml" },
+] as const;
 
 const rowClass =
   "flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-rp-accent-tint/60 focus-visible:bg-rp-accent-tint/60 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring";
@@ -122,6 +135,7 @@ export function SupportPage({
   const cardUrl = stripeEnabled ? null : safeHttpUrl(config.cardUrl);
   const ledgerUrl = safeHttpUrl(config.ledgerUrl);
   const repoUrl = safeHttpUrl(config.repoUrl);
+  const feedbackHref = mailtoHref(config.contactEmail, t("feedbackSubject"));
   const mosqueHref = mailtoHref(config.contactEmail, t("mosqueSubject"));
 
   const parsed = selection === "other" ? parseAmount(custom) : ({ ok: true, amount: selection } as const);
@@ -137,7 +151,7 @@ export function SupportPage({
     : "";
 
   const walletsReady = wallets.length > 0;
-  // Figma D13: nothing to give through yet -> no form with disabled buttons and no ledger of placeholders (#51).
+  // Figma D13: nothing to give through yet -> no form, no mention of money and no ledger of placeholders (#51).
   const canGive = stripeEnabled || walletsReady || cardUrl !== null;
   const hasLedger = COST_KEYS.some((key) => config.costs[key] !== null) || ledgerUrl !== null;
   const walletDisabled = !walletsReady || amount === null;
@@ -179,6 +193,7 @@ export function SupportPage({
         <div className="min-w-0 space-y-1">
           <h2 className="rp-h2 text-rp-ink">{t("introTitle")}</h2>
           <p className="rp-small text-rp-ink">{t("introText")}</p>
+          <p className="rp-small text-rp-ink">{t("optionalNote")}</p>
         </div>
       </Card>
 
@@ -295,21 +310,37 @@ export function SupportPage({
 
       {stripeEnabled ? <CardDonation /> : null}
 
-      <Card className="gap-0 overflow-hidden py-0" data-testid="contribute-card">
-        <h2 className="rp-h2 px-4 pb-2 pt-4 text-rp-ink">{t("contributeTitle")}</h2>
-        <ul className="divide-y divide-rp-rule">
-          {repoUrl ? (
-            <>
-              <li>
-                <a href={`${repoUrl.replace(/\/$/, "")}/issues`} target="_blank" rel="noopener noreferrer" className={rowClass} data-testid="translate-link">
-                  <ContributeRow icon={<DuaIcon size={20} />} title={t("translate")} description={t("translateDesc")} />
+      {repoUrl ? (
+        <Card className="gap-0 overflow-hidden py-0" data-testid="github-card">
+          <h2 className="rp-h2 px-4 pt-4 text-rp-ink">{t("githubTitle")}</h2>
+          <p className="rp-caption px-4 pb-2 text-rp-muted">{t("githubNote")}</p>
+          <ul className="divide-y divide-rp-rule">
+            {GITHUB_ROWS.map(({ key, Icon, path }) => (
+              <li key={key}>
+                <a href={`${repoUrl.replace(/\/$/, "")}${path}`} target="_blank" rel="noopener noreferrer" className={rowClass} data-testid={`${key}-link`}>
+                  <ContributeRow icon={<Icon size={20} />} title={t(key)} description={t(`${key}Desc`)} />
                   <span className="sr-only">({t("opensNewTab")})</span>
                 </a>
               </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      <Card className="gap-0 overflow-hidden py-0" data-testid="contribute-card">
+        <h2 className="rp-h2 px-4 pb-2 pt-4 text-rp-ink">{t("contributeTitle")}</h2>
+        <ul className="divide-y divide-rp-rule">
+          {feedbackHref ? (
+            <>
+              {/* The timetable's own "Wrong time?" link emails the place, date and source with the report. */}
               <li>
-                <a href={repoUrl} target="_blank" rel="noopener noreferrer" className={rowClass} data-testid="repo-link">
-                  <ContributeRow icon={<CodeIcon size={20} />} title={t("openSource")} description={t("openSourceDesc")} />
-                  <span className="sr-only">({t("opensNewTab")})</span>
+                <Link href="/timetable" className={rowClass} data-testid="times-link">
+                  <ContributeRow icon={<ClockIcon size={20} />} title={t("times")} description={t("timesDesc")} />
+                </Link>
+              </li>
+              <li>
+                <a href={feedbackHref} className={rowClass} data-testid="feedback-link">
+                  <ContributeRow icon={<Mail size={20} strokeWidth={ICON_STROKE_WIDTH} />} title={t("feedback")} description={t("feedbackDesc")} />
                 </a>
               </li>
             </>
@@ -341,12 +372,6 @@ export function SupportPage({
           {t("creditsLicence")}
         </p>
       </Card>
-
-      {canGive ? null : (
-        <p className="rp-caption px-4 text-rp-muted" data-testid="giving-later">
-          {t("givingLater")}
-        </p>
-      )}
 
       <PaymentSheet open={sheetOpen} onOpenChange={setSheetOpen} wallets={wallets} amount={amount ?? DEFAULT_AMOUNT} frequency={frequency} />
     </div>

@@ -78,10 +78,14 @@ test.describe("Support page (mobile)", () => {
     await expect(page.getByTestId("cost-ledger")).toHaveCount(0);
     await expect(page.getByText("শিগগিরই প্রকাশ করা হবে")).toHaveCount(0);
 
+    // Contribute links.
+    await expect(page.getByTestId("star-link")).toHaveAttribute("href", "https://github.com/tahmidbintaslim/Ramadan-Planner");
+    await expect(page.getByTestId("times-link")).toBeVisible();
+    await expect(page.getByTestId("share-button")).toBeVisible();
+
     if (!(await stripeOn(page))) {
-      // No way to give yet (Figma D13): one line instead of a form with disabled buttons (#51).
+      // No way to give yet (Figma D13): the page says nothing about money (#51).
       await expect(page.getByTestId("give-card")).toHaveCount(0);
-      await expect(page.getByTestId("giving-later")).toBeVisible();
       expect(appErrors()).toEqual([]);
       return;
     }
@@ -98,10 +102,6 @@ test.describe("Support page (mobile)", () => {
     await give.getByRole("button", { name: "অন্য" }).click();
     await page.getByLabel("অন্য পরিমাণ (৳)").fill("5");
     await expect(give.getByRole("alert")).toContainText("সর্বনিম্ন ৳১০");
-
-    // Contribute links.
-    await expect(page.getByTestId("repo-link")).toHaveAttribute("href", "https://github.com/tahmidbintaslim/Ramadan-Planner");
-    await expect(page.getByTestId("share-button")).toBeVisible();
 
     expect(appErrors()).toEqual([]);
     expect(consoleEntries.filter((e) => HYDRATION.test(e.text))).toEqual([]);
@@ -129,7 +129,7 @@ test.describe("Support page (English)", () => {
     await visit(page, "/support");
     await expect(page.getByRole("heading", { level: 1, name: "Support & Contribute" })).toBeVisible();
     if (await stripeOn(page)) await expect(page.getByTestId("wallet-button")).toHaveText("Coming soon");
-    else await expect(page.getByTestId("giving-later")).toHaveText("Ways to give money will appear here once they open.");
+    await expect(page.getByTestId("star-link")).toContainText("Star the project");
   });
 });
 

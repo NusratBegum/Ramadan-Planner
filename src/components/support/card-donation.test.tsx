@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ComponentProps } from "react";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import { MONTHLY_SESSION_KEY, rememberMonthlySession } from "./card-donation";
 import { SupportPage, type DonationResult } from "./support-page";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/shared/link", () => ({ Link: (p: ComponentProps<"a">) => <a {...p} /> }));
 
 const assign = vi.fn();
 const realLocation = window.location;
@@ -62,7 +64,6 @@ describe("card donations off (the shipped default)", () => {
     expect(screen.queryByTestId("card-donation")).toBeNull();
     expect(screen.queryByTestId("transparency-card")).toBeNull();
     expect(screen.queryByTestId("give-card")).toBeNull();
-    expect(screen.getByTestId("giving-later")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

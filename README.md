@@ -246,7 +246,7 @@ Next steps: move Clerk to a production instance (and add preview keys), add a ba
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a pull request, run the four commands under [Test and build](#test-and-build); CI runs the same ones on every pull request to `main`. Keep user-facing strings in both `src/messages/bn.json` and `src/messages/en.json` (`npm run translations:check` lists gaps).
+Issues and pull requests are welcome. The [Support page](https://ramadan.tahmid.space/support) lists every way to help, including without code. Before opening a pull request, run the four commands under [Test and build](#test-and-build); CI runs the same ones on every pull request to `main`. Keep user-facing strings in both `src/messages/bn.json` and `src/messages/en.json` (`npm run translations:check` lists gaps).
 
 ## License
 
