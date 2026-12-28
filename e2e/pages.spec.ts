@@ -36,7 +36,7 @@ for (const bad of ["/quran/999", "/quran/0", "/quran/abc"]) {
 test("an unknown path is a 404 with its own tab title (#57)", async ({ page }) => {
   const res = await visit(page, "/nope-404");
   expect(res?.status()).toBe(404);
-  await expect(page).toHaveTitle(/^(পাতা পাওয়া যায়নি|Page not found) — /);
+  await expect(page).toHaveTitle(/^(পাতা পাওয়া যায়নি|Page not found) · /);
 });
 
 test("/signup redirects to the one sign-up page (#57)", async ({ page }) => {

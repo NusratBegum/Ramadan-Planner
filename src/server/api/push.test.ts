@@ -208,7 +208,7 @@ describe("dispatch outcomes", () => {
       expect(await res.json()).toEqual({ ok: true, checked: 1, delivered: 1, emailed: 0, skippedUsers: 0 });
       expect(m.webpush.sendNotification).toHaveBeenCalledWith(
         { endpoint: "https://fcm.googleapis.com/fcm/send/1", keys: { p256dh: "p", auth: "a" } },
-        JSON.stringify({ title: "Fajr — 6:00 AM", body: "Dhaka. Take a moment to pray." }),
+        JSON.stringify({ title: "Fajr · 6:00 AM", body: "Dhaka. Take a moment to pray." }),
       );
     } finally {
       vi.useRealTimers();
@@ -437,7 +437,7 @@ describe("email reminders in the dispatcher", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2); // A failed, C has no verified email, B sent
     const body = JSON.parse(String((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body));
     expect(body.to).toEqual(["b@example.com"]);
-    expect(body.subject).toBe("ফজর — সকাল ৬:০০");
+    expect(body.subject).toBe("ফজর · সকাল ৬:০০");
     const all = logs.join("\n");
     expect(all).not.toMatch(/@example\.com/);
   });
