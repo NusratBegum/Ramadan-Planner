@@ -29,7 +29,7 @@
 
 ## Push Reminders Not Arriving
 
-- `GET /api/push/dispatch` with the right `Authorization: Bearer <CRON_SECRET>` should return `{"ok":true,...}`. `401` means the secret does not match; `500` "Push config missing" means a VAPID variable is unset (the public key is read at build time, so redeploy after setting it); `503` means a database error (see the known blocker in [reminders.md](reminders.md)).
+- `GET /api/push/dispatch` with the right `Authorization: Bearer <CRON_SECRET>` should return `{"ok":true,...}`. `401` means the secret does not match; `500` "Push config missing" means a VAPID variable is unset (the public key is read at build time, so redeploy after setting it); `500` with `"ok":false` and `skippedUsers` above 0 means some users got no reminder (see migration 017 in [reminders.md](reminders.md) and the server log); `503` means the database could not be read.
 - Check that the "Reminders cron" workflow is running and its secrets are set.
 - Restarting `npm run dev` regenerates VAPID keys; subscribe again after that.
 

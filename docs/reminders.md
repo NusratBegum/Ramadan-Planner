@@ -42,9 +42,9 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://your-domain/api/push/dispat
 # {"ok":true,"checked":0,"delivered":0,"skippedUsers":0}
 ```
 
-## Known blocker
+## Until migration 017 is applied
 
-In this repo's schema, `push_delivery_logs.user_id` references `auth.users` (Supabase Auth), not `user_profiles`. Clerk users are never in `auth.users`, so if the live database matches, the delivery log insert fails and dispatch answers 503 without sending. Point that foreign key at `user_profiles(id)` to unblock push.
+`push_delivery_logs.user_id` referenced `auth.users`, where Clerk users never are. With that key every log insert fails, so no push is sent, while email still arrives. `supabase/migrations/017_push_delivery_user_key.sql` points it at `user_profiles(id)`; it is applied by hand. Until then a run with a due push answers `500` with `"ok":false` and `skippedUsers` above 0.
 
 ## Timezone
 

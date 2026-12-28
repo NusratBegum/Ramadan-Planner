@@ -111,6 +111,7 @@ export async function dispatchDueReminders(now: Date, options: { push?: boolean 
   const invalidSubscriptions = new Set<string>();
 
   for (const user of users) {
+    let refused = false;
     // One user's bad data (e.g. an invalid stored time zone) must never abort the run for everyone else.
     try {
       const canPush = pushEnabled && user.pushSubscriptions.length > 0;
@@ -197,7 +198,10 @@ export async function dispatchDueReminders(now: Date, options: { push?: boolean 
               // Already sent by an earlier, overlapping run.
               continue;
             }
-            throw error;
+            // Not recorded, so not sent: a later run could send it twice. The user's other reminders still go out.
+            refused = true;
+            console.error("[push/dispatch] push not recorded", user.id, error);
+            continue;
           }
 
           const { p256dh, auth } = pushKeys;
@@ -229,6 +233,7 @@ export async function dispatchDueReminders(now: Date, options: { push?: boolean 
         }
       }
   
+      if (refused) skippedUsers += 1;
     } catch (error) {
       skippedUsers += 1;
       console.error("[push/dispatch] user skipped", user.id, error);
@@ -273,7 +278,9 @@ async function dispatch(): Promise<Response> {
 
   try {
     const result = await dispatchDueReminders(new Date(), { push });
-    return json({ ok: true, ...result });
+    // A skipped user got no reminder: say so, or the scheduler and Sentry's monitor see a healthy run.
+    const ok = result.skippedUsers === 0;
+    return json({ ok, ...result }, { status: ok ? 200 : 500 });
   } catch (error) {
     console.error("[push/dispatch] dispatch failed", error);
     return json(
