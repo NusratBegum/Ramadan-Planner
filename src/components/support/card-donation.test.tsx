@@ -69,6 +69,13 @@ describe("card donations off (the shipped default)", () => {
 });
 
 describe("card donations on", () => {
+  it("shows no empty bKash/Nagad form when only the card is set up, and keeps the tax note", () => {
+    setup();
+    expect(screen.getByTestId("card-donation")).toBeInTheDocument();
+    expect(screen.queryByTestId("give-card")).toBeNull();
+    expect(screen.getByTestId("support-note")).toHaveTextContent("কর-রেয়াতযোগ্য নয়");
+  });
+
   it("replaces the disabled card button with the Stripe form and keeps the bKash/Nagad flow", () => {
     setup({ config: { bkashNumber: "01711111111" } });
     expect(screen.queryByTestId("card-button")).toBeNull();

@@ -952,7 +952,6 @@
         "monthly": "Monthly",
         "walletButton": "Give ৳{amount} via bKash / Nagad",
         "walletButtonNoAmount": "Give via bKash / Nagad",
-        "soon": "Coming soon",
         "cardButton": "Give by card from abroad",
         "card": {
             "title": "Give by card",

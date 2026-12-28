@@ -154,10 +154,8 @@ export function SupportPage({
   // Figma D13: nothing to give through yet -> no form, no mention of money and no ledger of placeholders (#51).
   const canGive = stripeEnabled || walletsReady || cardUrl !== null;
   const hasLedger = COST_KEYS.some((key) => config.costs[key] !== null) || ledgerUrl !== null;
-  const walletDisabled = !walletsReady || amount === null;
-  const walletLabel = !walletsReady
-    ? t("soon")
-    : amount === null
+  const walletLabel =
+    amount === null
       ? t("walletButtonNoAmount")
       : t("walletButton", { amount: num(amount, { useGrouping: true }) });
 
@@ -224,8 +222,8 @@ export function SupportPage({
 
       {stripeEnabled ? <TransparencyCard /> : null}
 
-      {canGive ? (
-        <Card className="px-5" data-testid="give-card" data-stripe-enabled={stripeEnabled}>
+      {walletsReady || cardUrl ? (
+        <Card className="px-5" data-testid="give-card">
           <h2 className="rp-h2 text-rp-ink">{t("giveTitle")}</h2>
 
           <div className="space-y-2">
@@ -285,30 +283,30 @@ export function SupportPage({
           </div>
 
           <div className="space-y-3">
-            <Button size="lg" className="w-full" disabled={walletDisabled} onClick={() => setSheetOpen(true)} data-testid="wallet-button">
-              {walletLabel}
-            </Button>
-            {stripeEnabled ? null : cardUrl ? (
+            {walletsReady ? (
+              <Button size="lg" className="w-full" disabled={amount === null} onClick={() => setSheetOpen(true)} data-testid="wallet-button">
+                {walletLabel}
+              </Button>
+            ) : null}
+            {cardUrl ? (
               <Button asChild variant="outline" size="lg" className="w-full">
                 <a href={cardUrl} target="_blank" rel="noopener noreferrer" data-testid="card-button">
                   {t("cardButton")}
                   <span className="sr-only">({t("opensNewTab")})</span>
                 </a>
               </Button>
-            ) : (
-              <Button variant="outline" size="lg" className="w-full" disabled data-testid="card-button">
-                {t("cardButton")} · {t("soon")}
-              </Button>
-            )}
+            ) : null}
           </div>
-
-          <p className="rp-caption rp-measure text-rp-muted" data-testid="support-note">
-            {t("voluntaryNote")} {config.taxDeductible ? t("taxYes") : t("taxNo")}
-          </p>
         </Card>
       ) : null}
 
       {stripeEnabled ? <CardDonation /> : null}
+
+      {canGive ? (
+        <p className="rp-caption rp-measure px-4 text-rp-muted" data-testid="support-note">
+          {t("voluntaryNote")} {config.taxDeductible ? t("taxYes") : t("taxNo")}
+        </p>
+      ) : null}
 
       {repoUrl ? (
         <Card className="gap-0 overflow-hidden py-0" data-testid="github-card">
