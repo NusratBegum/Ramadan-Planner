@@ -23,6 +23,7 @@ import { ShareCardButton } from "@/components/prayer/share-card-button";
 import { MoonNotice } from "@/components/shared/moon-notice";
 import { moonOfMonth, moonToday } from "@/lib/moon";
 import { usePlaceSeed } from "@/lib/place-seed";
+import { usePlaceSaved } from "@/hooks/use-place-saved";
 import { useStoredLocation } from "@/hooks/use-stored-location";
 import { useClockFormat } from "@/hooks/use-clock-format";
 import { longDateOf } from "@/components/today/home-overview";
@@ -56,6 +57,12 @@ type WeekdayKey = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
  */
 export function TimetableScreen({ initial = null, district }: { initial?: RamadanTimetable | null; district?: District }) {
   const t = useTranslations("timetablePage");
+  const placeSaved = usePlaceSaved();
+  const takeDistrict = (d: District) => {
+    const loc = locationFromDistrict(d);
+    writeStoredLocation(loc);
+    placeSaved(loc);
+  };
   const locale = useLocale() as Locale;
   const tCard = useTranslations("shareCard");
   const calcSource = useCalcSource();
@@ -271,7 +278,7 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
             </div>
             <div className="flex flex-wrap gap-x-6 print:hidden">
               {district ? (
-                <Link href="/today" onClick={() => writeStoredLocation(locationFromDistrict(district))} className={linkClass}>
+                <Link href="/today" onClick={() => takeDistrict(district)} className={linkClass}>
                   {t("useDistrict", { district: placeLabel! })}
                 </Link>
               ) : null}

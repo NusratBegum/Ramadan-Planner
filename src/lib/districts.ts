@@ -109,18 +109,6 @@ export const DIVISIONS: readonly { town: District; districts: readonly District[
   return { town: districts.find((d) => d.id === id)!, districts };
 });
 
-/** The divisional towns, offered as one-tap chips. */
-export const POPULAR_DISTRICT_IDS = [
-  "dhaka",
-  "chattogram",
-  "sylhet",
-  "rajshahi",
-  "khulna",
-  "barishal",
-  "rangpur",
-  "mymensingh",
-] as const;
-
 export const DEFAULT_DISTRICT_ID = "dhaka";
 
 const BY_ID = new Map(DISTRICTS.map((d) => [d.id, d]));
@@ -195,16 +183,14 @@ export function distanceKm(aLat: number, aLng: number, bLat: number, bLng: numbe
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** The nearest district town within `maxKm` (default 60 km), or undefined outside Bangladesh. */
-export function nearestDistrict(lat: number, lng: number, maxKm = 60): District | undefined {
-  let best: District | undefined;
-  let bestKm = Infinity;
-  for (const d of DISTRICTS) {
-    const km = distanceKm(lat, lng, d.lat, d.lng);
-    if (km < bestKm) {
-      best = d;
-      bestKm = km;
-    }
-  }
-  return bestKm <= maxKm ? best : undefined;
+/** The farthest corner of Bangladesh from a district town (Saint Martin's, about 97 km from Cox's Bazar) is inside this. */
+const MAX_DISTRICT_KM = 100;
+
+/** The district towns nearest a position in Bangladesh, nearest first; empty when none is within MAX_DISTRICT_KM. */
+export function nearestDistricts(lat: number, lng: number, count = 3): District[] {
+  return DISTRICTS.map((d) => ({ d, km: distanceKm(lat, lng, d.lat, d.lng) }))
+    .filter(({ km }) => km <= MAX_DISTRICT_KM)
+    .sort((a, b) => a.km - b.km)
+    .slice(0, count)
+    .map(({ d }) => d);
 }

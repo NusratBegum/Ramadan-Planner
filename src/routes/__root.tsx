@@ -14,6 +14,7 @@ import { needsClerk } from "@/lib/needs-clerk";
 import { watchPlaceCookie } from "@/lib/place-cookie";
 import { signedInFromCookie } from "@/lib/user-location";
 import { AppIntlProvider } from "@/i18n/provider";
+import { useFillAccountPlace } from "@/hooks/use-place-saved";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { AccessibilitySidebar } from "@/components/shared/accessibility-sidebar";
@@ -119,6 +120,12 @@ function PlaceCookie() {
   return null;
 }
 
+/** Reminders use the account's place: a new account takes the one set on this device. */
+function AccountPlace() {
+  useFillAccountPlace();
+  return null;
+}
+
 /** A guest's document has no Clerk; the cookie shows a session that began since (another tab, or before Back). */
 const sessionStartedElsewhere = () => !needsClerk() && signedInFromCookie(document.cookie);
 
@@ -184,7 +191,10 @@ function RootDocument({ children }: { children: ReactNode }) {
         >
           <AppIntlProvider locale={locale} messages={messages}>
             <ThemeProvider>
-              <AuthProvider>{children}</AuthProvider>
+              <AuthProvider>
+                {children}
+                <AccountPlace />
+              </AuthProvider>
               <AccessibilitySidebar />
               <Toaster />
             </ThemeProvider>

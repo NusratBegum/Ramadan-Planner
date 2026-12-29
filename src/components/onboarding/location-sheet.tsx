@@ -5,11 +5,12 @@ import { Dialog as SheetPrimitive } from "radix-ui";
 import { useTranslations } from "@/i18n/use-intl";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { LUCIDE_STROKE } from "@/components/layout/nav-items";
+import { usePlaceSaved } from "@/hooks/use-place-saved";
 import { markOnboardingDone, readStoredLocation, writeStoredLocation, type StoredLocation } from "@/lib/user-location";
 import { LocationPickerFields, useLocationPicker } from "./location-picker";
 
 /** Saves a picked place. The same place keeps the user's minute corrections; another starts from the published times. */
-export function saveLocation(loc: StoredLocation) {
+function saveLocation(loc: StoredLocation) {
   const { lat, lng, adjust } = readStoredLocation() ?? {};
   writeStoredLocation(adjust && lat === loc.lat && lng === loc.lng ? { ...loc, adjust } : loc);
   markOnboardingDone();
@@ -17,7 +18,7 @@ export function saveLocation(loc: StoredLocation) {
 
 /**
  * "Your location" as a sheet (v4): a bottom sheet with a grabber and Cancel / Done on compact and medium, a centred
- * 560 sheet with the title and a 44 Close on regular. Done saves the district on this device; every screen that
+ * 560 sheet with the title and a 44 Close on regular. Done saves the place on this device; every screen that
  * reads the location follows (LOCATION_EVENT).
  */
 export function LocationSheet({
@@ -54,8 +55,10 @@ function LocationSheetBody({
 }) {
   const t = useTranslations("onboarding");
   const tCommon = useTranslations("common");
+  const placeSaved = usePlaceSaved();
   const save = (loc: StoredLocation) => {
     saveLocation(loc);
+    placeSaved(loc);
     onSaved?.(loc);
     onOpenChange(false);
   };
