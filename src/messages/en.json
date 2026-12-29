@@ -1630,9 +1630,6 @@
         "guestImport": {
             "body": "What you kept on this phone before signing in: your amal list, reminders, and the amal, prayers, Quran and journal of today and of Ramadan days. Nothing already in your account is removed. You can also add it later under Account in Settings, but if you sign out before that, it is removed from this phone."
         },
-        "onboarding": {
-            "welcomeNote": "You can change the language later in Settings"
-        },
         "terms": {
             "accountBody": "The app needs a free account. The website and the district timetables are open without one. Keep your sign-in details safe and use an email address that is yours. You can delete the account from Settings at any time."
         },
