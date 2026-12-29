@@ -65,13 +65,13 @@ function NextPrayerRow({ timings, timeZone, now }: { timings: PhaseTimings; time
   const r = heroResult(getPrayerPhase(now, timings), timings, now, false);
   const { eyebrow, title } = heroLines(heroLabel(r, timings, t, tSalah, false), r, t, tSalah);
   return (
-    <div className="flex min-h-[76px] items-center gap-4 rounded-rp-lg bg-rp-surface px-4 py-3">
+    <div className="flex min-h-[76px] flex-wrap items-center gap-x-4 gap-y-1 rounded-rp-lg bg-rp-surface px-4 py-3">
       <IconTile Icon={SalahTimeIcon} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-20 flex-1">
         <p className="rp-small text-rp-muted">{eyebrow}</p>
         <p className="rp-headline text-rp-ink">{title}</p>
       </div>
-      <div className="text-end" suppressHydrationWarning>
+      <div className="ms-auto text-end" suppressHydrationWarning>
         <p className="rp-h2 whitespace-nowrap tabular-nums text-rp-ink">{formatPrayerClock(r.next.at, timeZone, locale, clockFormat)}</p>
         <p className="rp-small text-rp-accent">{formatRemaining(r.remainingMs, locale)}</p>
       </div>
