@@ -52,7 +52,7 @@ Limitations:
 
 ### Credits
 
-Icons: [Hugeicons](https://hugeicons.com) (the free Islamic icon set and the MIT-licensed free stroke-rounded icons, hand-ported in `src/components/icons/islamic-icons.tsx`). Fonts: Tiro Bangla, Noto Sans/Serif Bengali, Noto Sans, Noto Serif, Noto Serif Display, Noto Naskh Arabic and Amiri Quran (SIL Open Font License), self-hosted via Fontsource.
+Icons: [Hugeicons](https://hugeicons.com) (the free Islamic icon set and the MIT-licensed free stroke-rounded icons, hand-ported in `src/components/icons/islamic-icons.tsx`). Fonts: Tiro Bangla, Noto Sans/Serif Bengali, Noto Sans, Noto Serif, Noto Serif Display, Noto Naskh Arabic and Amiri Quran (SIL Open Font License), self-hosted via Fontsource. Home page: the scroll progress bar and bento grid are adapted from [Magic UI](https://magicui.design) (MIT), with [Motion](https://motion.dev) (MIT).
 ## Tech stack
 
 | Layer | What it uses |
