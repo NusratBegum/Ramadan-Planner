@@ -38,8 +38,15 @@ export function useFooterYear(serverYear: number): number {
   return useSyncExternalStore(noSubscribe, () => new Date().getFullYear(), () => serverYear);
 }
 
-/** The site's pages, in the header (regular), the menu sheet (compact, medium) and the footer. */
+/** The header (regular) and the menu sheet (compact, medium). */
 const SITE_NAV = [
+  ["/features", "navFeatures"],
+  ["/support", "navSupport"],
+  ["/contact", "navContact"],
+] as const;
+
+/** The footer's site pages; Support is in its own column there. */
+const FOOTER_NAV = [
   ["/features", "navFeatures"],
   ["/pricing", "navPricing"],
   ["/contact", "navContact"],
@@ -161,7 +168,7 @@ export function MarketingShell({ serverYear, children }: { serverYear: number; c
             </div>
             <div className="flex flex-col">
               <p className="rp-small mb-1 text-rp-muted">{tCommon("appName")}</p>
-              {SITE_NAV.map(([href, key]) => (
+              {FOOTER_NAV.map(([href, key]) => (
                 <Link key={href} href={href} className={footLink}>
                   {tM(key)}
                 </Link>

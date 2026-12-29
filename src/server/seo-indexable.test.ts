@@ -71,7 +71,7 @@ describe("timetable page head", () => {
   it("has its own title, description and canonical", () => {
     const { meta, canonical } = mergedHead("/timetable");
     const last = (key: string, val: string) => meta.filter((m) => m[key] === val).at(-1);
-    expect(meta.filter((m) => m.title).at(-1)?.title).toBe("Ramadan timetable — Ramadan Planner");
+    expect(meta.filter((m) => m.title).at(-1)?.title).toBe("Ramadan timetable · Ramadan Planner");
     expect(last("name", "description")?.content).toBe("30-day Sehri and Iftar timetable");
     expect(canonical).toBe(`${SITE}/timetable`);
   });
@@ -81,13 +81,13 @@ describe("surah page head", () => {
   it("uses the shared pageHead tags with the Bengali surah title and digits (no app-name suffix)", () => {
     const { meta } = mergedHead("/quran/2");
     const last = (key: string, val: string) => meta.filter((m) => m[key] === val).at(-1);
-    expect(meta.filter((m) => m.title).at(-1)?.title).toBe("সূরা 2 — সূরা ২");
-    expect(last("property", "og:title")?.content).toBe("সূরা 2 — সূরা ২");
+    expect(meta.filter((m) => m.title).at(-1)?.title).toBe("সূরা 2 · সূরা ২");
+    expect(last("property", "og:title")?.content).toBe("সূরা 2 · সূরা ২");
     expect(last("name", "twitter:card")?.content).toBe("summary_large_image");
     expect(last("property", "og:site_name")?.content).toBe("Ramadan Planner");
     expect(last("property", "og:type")?.content).toBe("website");
     expect(last("property", "og:url")?.content).toBe(`${SITE}/quran/2`);
     expect(last("property", "og:image")?.content).toBe(`${SITE}/og.jpg?v=6`);
-    expect(last("name", "description")?.content).toBe("সূরা 2 (Surah 2) — ৭ আয়াত");
+    expect(last("name", "description")?.content).toBe("সূরা 2 (Surah 2) · ৭ আয়াত");
   });
 });
