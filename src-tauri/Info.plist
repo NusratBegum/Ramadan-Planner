@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged into the macOS app by Tauri. Without this text macOS does not ask for the location. -->
+<plist version="1.0">
+<dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>আপনার এলাকার নামাজ, সেহরি ও ইফতারের সময় দেখাতে আপনার অবস্থান দরকার। Your location is used to show prayer, sehri and iftar times for your area.</string>
+</dict>
+</plist>

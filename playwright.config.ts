@@ -21,6 +21,8 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: "retain-on-failure",
     viewport: { width: 1280, height: 900 },
+    // A visitor in Bangladesh by default, so cookie-less tests see the Bengali UI (first visits follow the country).
+    extraHTTPHeaders: { "x-vercel-ip-country": "BD" },
   },
   projects: [
     {
@@ -28,7 +30,6 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 900 },
-        // A Bengali browser by default, so cookie-less tests see the Bengali UI (first visits follow Accept-Language).
         locale: "bn-BD",
         launchOptions: {
           executablePath: process.env.PWCHROME || undefined,

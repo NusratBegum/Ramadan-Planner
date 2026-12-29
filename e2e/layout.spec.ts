@@ -63,6 +63,16 @@ test("desktop: the timetable has today's card and the controls beside the table;
   expect((await page.locator("[data-decade-panel]").first().boundingBox())!.width).toBeGreaterThan(1200);
 });
 
+test("desktop: the side menu fits the 1280x800 desktop app window, and Settings stays in view when it is shorter", async ({ page }) => {
+  const nav = page.getByRole("navigation", { name: "প্রধান নেভিগেশন" });
+  for (const height of [800, 600]) {
+    await page.setViewportSize({ width: 1280, height });
+    await visit(page, "/today");
+    await expect(nav.getByRole("link", { name: "সেটিংস" })).toBeInViewport({ ratio: 1 });
+    if (height === 800) await expect(nav.getByRole("link", { name: "সাপোর্ট ও অবদান" })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("320: the header shows the whole date, and segmented buttons are 44 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.route("**/api/timings?*", (r) =>

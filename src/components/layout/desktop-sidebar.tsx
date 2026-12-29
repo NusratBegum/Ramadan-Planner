@@ -45,7 +45,7 @@ export function DesktopSidebar() {
     <aside className="hidden regular:fixed regular:inset-y-0 regular:left-0 regular:z-30 regular:flex regular:w-[264px] regular:flex-col border-r border-rp-rule bg-rp-bar">
       <Link
         href="/"
-        className="mx-4 mt-4 mb-4 flex min-h-14 items-center gap-3 rounded-rp-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus"
+        className="mx-4 my-2 flex min-h-14 items-center gap-3 rounded-rp-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus"
       >
         <span className="flex size-10 shrink-0 items-center justify-center rounded-rp-input bg-rp-live text-rp-on-live">
           <BrandMark size={24} />
@@ -53,19 +53,22 @@ export function DesktopSidebar() {
         <span className="rp-headline min-w-0 text-rp-ink">{tCommon("appName")}</span>
       </Link>
 
-      <nav aria-label={t("mainNav")} className="flex flex-1 flex-col overflow-y-auto px-4 pb-4">
-        <ul className="flex flex-col gap-1">
-          {PRIMARY_NAV.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} label={t(item.shortKey ?? item.labelKey)} />
-          ))}
-        </ul>
-        <h2 className="rp-caption mt-6 mb-2 px-3 text-rp-muted">{t("worship")}</h2>
-        <ul className="flex flex-col gap-1">
-          {WORSHIP_NAV.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} label={t(item.shortKey ?? item.labelKey)} />
-          ))}
-        </ul>
-        <ul className="mt-auto flex flex-col gap-1 pt-4">
+      <nav aria-label={t("mainNav")} className="flex min-h-0 flex-1 flex-col">
+        {/* Only the lists scroll in a short window; Settings stays in view. */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-1">
+          <ul className="flex flex-col gap-1">
+            {PRIMARY_NAV.map((item) => (
+              <NavLink key={item.href} item={item} pathname={pathname} label={t(item.shortKey ?? item.labelKey)} />
+            ))}
+          </ul>
+          <h2 className="rp-caption mt-4 mb-2 px-3 text-rp-muted">{t("worship")}</h2>
+          <ul className="flex flex-col gap-1 pb-1">
+            {WORSHIP_NAV.map((item) => (
+              <NavLink key={item.href} item={item} pathname={pathname} label={t(item.shortKey ?? item.labelKey)} />
+            ))}
+          </ul>
+        </div>
+        <ul className="flex flex-col gap-1 px-4 py-2">
           {APP_NAV.filter((i) => !i.adminOnly || isAdmin).map((item) => (
             <NavLink key={item.href} item={item} pathname={pathname} label={t(item.labelKey)} />
           ))}

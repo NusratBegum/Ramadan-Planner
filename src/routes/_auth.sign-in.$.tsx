@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { msg, pageHead, rootData } from "@/lib/seo";
 import { SignIn } from "@clerk/tanstack-react-start";
+import { accountRequired } from "@/lib/account-wall";
 import { ClerkGate } from "@/components/auth/clerk-unavailable";
 
 export const Route = createFileRoute("/_auth/sign-in/$")({
@@ -8,7 +9,14 @@ export const Route = createFileRoute("/_auth/sign-in/$")({
   head: ({ matches }) => pageHead({ matches, title: msg(rootData(matches), "auth", "login", "Sign in") }),
   component: () => (
     <ClerkGate mode="signIn">
-      <SignIn path="/sign-in" routing="path" signUpUrl="/sign-up" fallbackRedirectUrl="/today" signUpFallbackRedirectUrl="/today" />
+      <SignIn
+        path="/sign-in"
+        routing="path"
+        signUpUrl="/sign-up"
+        fallbackRedirectUrl="/today"
+        signUpFallbackRedirectUrl="/today"
+        signUpForceRedirectUrl={accountRequired() ? "/welcome" : undefined}
+      />
     </ClerkGate>
   ),
 });

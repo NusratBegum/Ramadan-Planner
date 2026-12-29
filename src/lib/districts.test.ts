@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   DISTRICTS,
   DIVISIONS,
-  POPULAR_DISTRICT_IDS,
   districtById,
   districtName,
   findDistrict,
   matchDistricts,
-  nearestDistrict,
+  nearestDistricts,
   normalizeDistrictQuery,
 } from "./districts";
 
@@ -22,12 +21,6 @@ describe("district list", () => {
       expect(d.lng).toBeGreaterThan(88);
       expect(d.lng).toBeLessThan(92.7);
     }
-  });
-
-  it("popular chips are the eight divisional towns", () => {
-    expect(POPULAR_DISTRICT_IDS.map((id) => districtById(id)?.bn)).toEqual([
-      "ঢাকা", "চট্টগ্রাম", "সিলেট", "রাজশাহী", "খুলনা", "বরিশাল", "রংপুর", "ময়মনসিংহ",
-    ]);
   });
 
   it("names follow the locale", () => {
@@ -83,11 +76,13 @@ describe("matching", () => {
   });
 });
 
-describe("nearestDistrict", () => {
-  it("names a coarse position inside Bangladesh and nothing abroad", () => {
-    expect(nearestDistrict(23.78, 90.4)?.id).toBe("dhaka");
-    expect(nearestDistrict(24.89, 91.86)?.id).toBe("sylhet");
-    expect(nearestDistrict(51.51, -0.13)).toBeUndefined();
+describe("nearestDistricts", () => {
+  it("lists the nearest towns first inside Bangladesh, to its farthest corner, and nothing abroad", () => {
+    expect(nearestDistricts(23.78, 90.4).map((d) => d.id)).toEqual(["dhaka", "narayanganj", "gazipur"]);
+    expect(nearestDistricts(24.89, 91.86)[0].id).toBe("sylhet");
+    // Saint Martin's island.
+    expect(nearestDistricts(20.62, 92.32)[0].id).toBe("coxsbazar");
+    expect(nearestDistricts(51.51, -0.13)).toEqual([]);
   });
 });
 

@@ -52,7 +52,7 @@ Limitations:
 
 ### Credits
 
-Icons: [Hugeicons](https://hugeicons.com) (the free Islamic icon set and the MIT-licensed free stroke-rounded icons, hand-ported in `src/components/icons/islamic-icons.tsx`). Fonts: Tiro Bangla, Noto Sans/Serif Bengali, Noto Sans, Noto Serif, Noto Serif Display, Noto Naskh Arabic and Amiri Quran (SIL Open Font License), self-hosted via Fontsource.
+Icons: [Hugeicons](https://hugeicons.com) (the free Islamic icon set and the MIT-licensed free stroke-rounded icons, hand-ported in `src/components/icons/islamic-icons.tsx`). Fonts: Tiro Bangla, Noto Sans/Serif Bengali, Noto Sans, Noto Serif, Noto Serif Display, Noto Naskh Arabic and Amiri Quran (SIL Open Font License), self-hosted via Fontsource. Home page: the scroll progress bar and bento grid are adapted from [Magic UI](https://magicui.design) (MIT), with [Motion](https://motion.dev) (MIT).
 ## Tech stack
 
 | Layer | What it uses |
@@ -246,7 +246,7 @@ Next steps: move Clerk to a production instance (and add preview keys), add a ba
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a pull request, run the four commands under [Test and build](#test-and-build); CI runs the same ones on every pull request to `main`. Keep user-facing strings in both `src/messages/bn.json` and `src/messages/en.json` (`npm run translations:check` lists gaps).
+Issues and pull requests are welcome. The [Support page](https://ramadan.tahmid.space/support) lists every way to help, including without code. Before opening a pull request, run the four commands under [Test and build](#test-and-build); CI runs the same ones on every pull request to `main`. Keep user-facing strings in both `src/messages/bn.json` and `src/messages/en.json` (`npm run translations:check` lists gaps).
 
 ## License
 

@@ -4,6 +4,7 @@ import { useTranslations } from "@/i18n/use-intl";
 import { Link } from "@/components/shared/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { openWithoutAccount } from "@/lib/account-wall";
 import { CrescentIcon } from "@/components/icons/islamic-icons";
 
 /** How long the sign-in/sign-up form may take to appear before the fallback card replaces the wait. */
@@ -24,7 +25,7 @@ export function ClerkUnavailableCard({ mode }: { mode: "signIn" | "signUp" }) {
       <h1 className="rp-h1">{t(mode === "signIn" ? "unavailableSignInTitle" : "unavailableSignUpTitle")}</h1>
       <p className="rp-body text-rp-muted">{t("unavailableBody")}</p>
       <div className="flex w-full flex-wrap gap-2">
-        <Link href="/today" className={buttonVariants({ variant: "primary" })}>
+        <Link href="/today" onClick={openWithoutAccount} className={buttonVariants({ variant: "primary" })}>
           {t("unavailableContinue")}
         </Link>
         <Button type="button" variant="quiet" onClick={() => window.location.reload()}>

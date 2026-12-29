@@ -1,4 +1,5 @@
 import { getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
+import { PLACE_COOKIE, parsePlaceCookie } from "@/lib/place-cookie";
 
 export const LOCALES = ["bn", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -12,24 +13,23 @@ export function parseLocale(value: string | undefined | null): Locale {
 }
 
 /**
- * First visit (no cookie): Bengali in Bangladesh or when the browser lists Bengali; English for any other browser
- * language abroad (international users); Bengali when nothing is known. Many Bangladeshi phones are set to English,
- * so the visitor's country (Vercel's x-vercel-ip-country) wins over the browser language.
+ * The language of a country: Bengali in Bangladesh, English everywhere else and when the country is unknown.
+ * A request without Accept-Language is a crawler or a link preview, not a browser: it gets Bengali, the language
+ * of the bare URLs in the sitemap and hreflang tags (src/lib/seo.ts), so those pages stay in search.
  */
 export function negotiateLocale(acceptLanguage: string | undefined | null, country: string | undefined | null): Locale {
-    if (country?.toUpperCase() === "BD") return "bn";
-    const langs = (acceptLanguage ?? "")
-        .split(",")
-        .map((part) => part.split(";")[0].trim().toLowerCase())
-        .filter((l) => l && l !== "*");
-    if (langs.length === 0) return DEFAULT_LOCALE;
-    return langs.some((l) => l === "bn" || l.startsWith("bn-")) ? "bn" : "en";
+    if (!acceptLanguage) return DEFAULT_LOCALE;
+    return country?.toUpperCase() === "BD" ? "bn" : "en";
 }
 
+/** The language the visitor picked, else that of the place they set, else that of the country they connect from. */
 export async function getUserLocale(): Promise<Locale> {
     const cookie = getCookie(COOKIE_NAME);
     if (cookie) return parseLocale(cookie);
-    return negotiateLocale(getRequestHeader("accept-language"), getRequestHeader("x-vercel-ip-country"));
+    const place = parsePlaceCookie(getCookie(PLACE_COOKIE))?.place;
+    // "default" is Dhaka shown to someone who skipped the question, not where they are.
+    const country = place && place.kind !== "default" ? place.country : getRequestHeader("x-vercel-ip-country");
+    return negotiateLocale(getRequestHeader("accept-language"), country);
 }
 
 /** Attributes of the locale cookie: Secure in production (HTTPS only; browsers also accept it on http://localhost). */

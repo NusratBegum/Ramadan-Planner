@@ -2,7 +2,7 @@ import { test, expect, visit, HYDRATION } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 // Quran list and Sadaqah & contribute page (design system v2, Task 10). The shipped config has no payment number
-// or card URL, so the bKash/Nagad button is disabled; the donor flow with a number is covered by unit tests.
+// or card URL, so there is no bKash/Nagad form; the donor flow with a number is covered by unit tests.
 // Card donations (Stripe) depend on the BUILD-TIME flag VITE_STRIPE_DONATIONS_ENABLED: CI builds the e2e server
 // with it on (the Vercel build keeps it off). Tests for one state skip themselves on a build with the other.
 
@@ -14,8 +14,7 @@ const SURAHS = [
 
 /** Whether this build has card donations on (VITE_STRIPE_DONATIONS_ENABLED=true at build time). */
 async function stripeOn(page: Page): Promise<boolean> {
-  const give = page.getByTestId("give-card");
-  return (await give.count()) > 0 && (await give.getAttribute("data-stripe-enabled")) === "true";
+  return (await page.getByTestId("card-donation").count()) > 0;
 }
 
 async function mockSurahs(page: Page) {
@@ -78,30 +77,21 @@ test.describe("Support page (mobile)", () => {
     await expect(page.getByTestId("cost-ledger")).toHaveCount(0);
     await expect(page.getByText("শিগগিরই প্রকাশ করা হবে")).toHaveCount(0);
 
+    // Contribute links.
+    await expect(page.getByTestId("star-link")).toHaveAttribute("href", "https://github.com/tahmidbintaslim/Ramadan-Planner");
+    await expect(page.getByTestId("times-link")).toBeVisible();
+    await expect(page.getByTestId("share-button")).toBeVisible();
+
     if (!(await stripeOn(page))) {
-      // No way to give yet (Figma D13): one line instead of a form with disabled buttons (#51).
+      // No way to give yet (Figma D13): the page says nothing about money (#51).
       await expect(page.getByTestId("give-card")).toHaveCount(0);
-      await expect(page.getByTestId("giving-later")).toBeVisible();
       expect(appErrors()).toEqual([]);
       return;
     }
-    const wallet = page.getByTestId("wallet-button");
-    await expect(wallet).toBeDisabled();
-    await expect(wallet).toHaveText("শিগগিরই চালু হবে");
-    // The Stripe form replaces the "coming soon" card button.
-    await expect(page.getByTestId("card-button")).toHaveCount(0);
     await expect(page.getByTestId("card-donation")).toBeVisible();
+    // No bKash/Nagad number is set, so there is no form for it.
+    await expect(page.getByTestId("give-card")).toHaveCount(0);
     await expect(page.getByTestId("support-note")).toContainText("কর-রেয়াতযোগ্য নয়");
-
-    // Amount chips and the custom field (bKash/Nagad card).
-    const give = page.getByTestId("give-card");
-    await give.getByRole("button", { name: "অন্য" }).click();
-    await page.getByLabel("অন্য পরিমাণ (৳)").fill("5");
-    await expect(give.getByRole("alert")).toContainText("সর্বনিম্ন ৳১০");
-
-    // Contribute links.
-    await expect(page.getByTestId("repo-link")).toHaveAttribute("href", "https://github.com/tahmidbintaslim/Ramadan-Planner");
-    await expect(page.getByTestId("share-button")).toBeVisible();
 
     expect(appErrors()).toEqual([]);
     expect(consoleEntries.filter((e) => HYDRATION.test(e.text))).toEqual([]);
@@ -129,8 +119,7 @@ test.describe("Support page (English)", () => {
   test("renders in English", async ({ page }) => {
     await visit(page, "/support");
     await expect(page.getByRole("heading", { level: 1, name: "Support & Contribute" })).toBeVisible();
-    if (await stripeOn(page)) await expect(page.getByTestId("wallet-button")).toHaveText("Coming soon");
-    else await expect(page.getByTestId("giving-later")).toHaveText("Ways to give money will appear here once they open.");
+    await expect(page.getByTestId("star-link")).toContainText("Star the project");
   });
 });
 

@@ -15,8 +15,10 @@ import { useTranslations } from "@/i18n/use-intl";
 import { clearPersonalDeviceData } from "@/lib/sign-out-cleanup";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
+import { GuestImportCard } from "@/components/today/guest-import-card";
 import { AccountDataRows } from "./account-data-rows";
 import { DIVIDER, ROW } from "./location-prayer-card";
+import { NewsletterRow } from "./newsletter";
 import { GROUP, SettingsRow, StatusNote } from "./settings-ui";
 
 /** Settings › Account: the profile, sign-out, data export and deletion; a guest gets the two ways in. */
@@ -148,6 +150,8 @@ export function AccountScreen() {
         </div>
       </section>
 
+      <NewsletterRow />
+      <GuestImportCard inSettings />
       <AccountDataRows />
     </>
   );
