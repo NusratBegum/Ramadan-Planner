@@ -1574,13 +1574,13 @@
     },
     "withAccount": {
         "auth": {
-            "unavailableBody": "We can't reach the account service right now. You can use the app without an account for now. Your deeds stay on this phone, and you can add it to your account when you sign in later."
+            "unavailableBody": "We can't reach the account service right now. You can use the app without an account for now. Your daily deeds stay on this phone, and you can add them to your account when you sign in later."
         },
         "landing": {
             "featurePrivacyDesc": "Your ibadah data is private. Sign-in runs on Clerk, and the app only reads and saves records linked to your own account."
         },
         "guestImport": {
-            "body": "What you kept on this phone before signing in: your daily deeds list, reminders, and the deeds, prayers, Quran and journal of today and of Ramadan days. Nothing already in your account is removed. You can also add it later under Account in Settings, but if you sign out before that, it is removed from this phone."
+            "body": "What you kept on this phone before signing in: your deeds list, reminders, and the deeds, prayers, Quran and journal of today and of Ramadan days. Nothing already in your account is removed. You can also add it later under Account in Settings, but if you sign out before that, it is removed from this phone."
         },
         "terms": {
             "accountBody": "The app needs a free account. The website and the district timetables are open without one. Keep your sign-in details safe and use an email address that is yours. You can delete the account from Settings at any time."
