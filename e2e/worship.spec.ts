@@ -112,6 +112,27 @@ test("tasbih: the ring fills by keyboard and tap, and the count survives a reloa
   await expect(filled).toHaveCount(2);
 });
 
+test("duas and tasbih are two tabs of one page", async ({ page }) => {
+  await visit(page, "/duas");
+  const tabs = page.getByRole("navigation", { name: "Duas & Tasbihs" });
+  await tabs.getByRole("link", { name: "Tasbih" }).click();
+  await expect(page).toHaveURL(/\/tasbih$/);
+  await expect(page.getByTestId("tasbih-counter")).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Tasbih" })).toHaveAttribute("aria-current", "page");
+});
+
+test("the old /ask address opens the Quran, whose search also finds ayahs by meaning", async ({ page }) => {
+  await page.route(/\/api\/quran\?q=/, (r) => r.fulfill({ json: { total: 0, results: [] } }));
+  await page.route("**/functions/v1/peace-api", (r) =>
+    r.fulfill({ json: { matches: [{ id: "q:2:153", kind: "quran", reference: "Al-Baqarah 2:153", arabic: null, english: "TEST AYAH", bengali: null }] } }),
+  );
+  await visit(page, "/ask");
+  await expect(page).toHaveURL(/\/quran$/);
+  await page.getByRole("main").getByRole("searchbox").fill("staying patient");
+  await page.getByRole("button", { name: "Search by meaning" }).click();
+  await expect(page.getByTestId("meaning-results").getByRole("link")).toHaveAttribute("href", "/quran/2#ayah-153");
+});
+
 test("the Quran duas waiting for approval are not in the browser files while their flag is off", () => {
   test.skip(FEATURES.quranDuas || !fs.existsSync(".output/public/assets"), "the flag is on, or there is no Node build here");
   const texts: { ayahs: { bengali: string }[] }[] = JSON.parse(fs.readFileSync("src/lib/quran-duas.json", "utf8"));

@@ -382,7 +382,7 @@ function BeforeRamadan({ season, last, moon }: { season: RamadanSeason; last: Ra
         </h2>
         <ul className="overflow-hidden rounded-rp-lg bg-rp-surface shadow-rp-soft">
           <PrepLink href="/plan" icon={ListChecks} title={t("prepPlan")}>
-            {total > 0 ? t("prepPlanReady", { n: n(total) }) : t("prepPlanEmpty")}
+            {total > 0 ? t("prepPlanReady", { n: n(total), count: total }) : t("prepPlanEmpty")}
           </PrepLink>
           <PrepLink href="/plan#khatam" icon={QuranIcon} title={t("prepKhatam")}>
             {first.next === null ? t("prepKhatamDone") : t("prepKhatamStart", { n: n(first.today ?? 0) })}

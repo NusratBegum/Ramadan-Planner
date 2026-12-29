@@ -18,11 +18,12 @@ test.describe("mobile shell", () => {
     await nav.getByRole("button", { name: /আরও|More/ }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
-    for (const href of ["/qibla", "/duas", "/tasbih", "/zakat", "/reminders", "/support", "/settings"]) {
+    for (const href of ["/progress", "/duas", "/qibla", "/zakat", "/settings"]) {
       await expect(sheet.locator(`a[href="${href}"]`)).toBeVisible();
     }
-    // Switched off (src/config/features.ts) or retired: never listed.
-    for (const href of ["/hadith", "/books", "/quiz", "/dashboard"]) {
+    // Switched off (src/config/features.ts), retired, or reached from another page (the duas page, the Quran search, the
+    // bell, Settings): never listed.
+    for (const href of ["/tasbih", "/ask", "/reminders", "/support", "/announcements", "/hadith", "/books", "/quiz", "/dashboard"]) {
       await expect(sheet.locator(`a[href="${href}"]`)).toHaveCount(0);
     }
     await sheet.locator('a[href="/duas"]').click();
@@ -77,7 +78,7 @@ test.describe("mobile shell", () => {
       expect(b!.y + b!.height).toBeLessThanOrEqual(n!.y);
       // Docked: no gap between the bar and the tab bar for text to show through.
       expect(b!.y + b!.height).toBeGreaterThanOrEqual(n!.y - 1);
-      // No floating accessibility button inside the shell any more (it lives in the More sheet), so the bar only
+      // No floating accessibility button inside the shell any more (it lives in the header), so the bar only
       // has to stay inside the viewport.
       expect(b!.x + b!.width).toBeLessThanOrEqual(width);
       // The last ayah can be scrolled clear of the docked bar, and the bar is opaque (never shows text through it).
@@ -105,19 +106,14 @@ test.describe("accessibility panel", () => {
   test.describe("mobile", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test("no floating button in the app shell; the header and the More sheet hold font size and theme", async ({ page }) => {
+    test("no floating button in the app shell; the header holds font size and theme", async ({ page }) => {
       await visit(page, "/today");
       // v4: one Text & Theme control in the header (a-large-small, 44), never a floating button.
       const headerTrigger = page.getByRole("banner").getByRole("button", { name: A11Y }).first();
       await expect(headerTrigger).toBeVisible();
       await expect(headerTrigger).not.toHaveCSS("position", "fixed");
-      await page
-        .getByRole("navigation", { name: /প্রধান নেভিগেশন|Main navigation/ })
-        .first()
-        .getByRole("button", { name: /আরও|More/ })
-        .click();
-      const sheet = page.getByRole("dialog");
-      await expect(sheet.getByRole("heading", { name: A11Y })).toBeVisible();
+      await headerTrigger.click();
+      const sheet = page.getByRole("dialog", { name: A11Y });
       await sheet.getByRole("button", { name: /লেখা বড় করুন|Increase text size/ }).click();
       await expect.poll(() => page.evaluate(() => document.documentElement.style.fontSize)).toBe("105%");
       await sheet.getByRole("button", { name: /^(অটো|Auto)$/ }).click();

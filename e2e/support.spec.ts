@@ -97,11 +97,12 @@ test.describe("Support page (mobile)", () => {
     expect(consoleEntries.filter((e) => HYDRATION.test(e.text))).toEqual([]);
   });
 
-  test("is reachable from the More sheet and the last card clears the bottom nav", async ({ page }) => {
+  test("is reachable from Settings and the last card clears the bottom nav", async ({ page }) => {
     await visit(page, "/today");
     const nav = page.getByRole("navigation", { name: /প্রধান নেভিগেশন|Main navigation/ }).first();
     await nav.getByRole("button", { name: /আরও|More/ }).click();
-    await page.getByRole("dialog").getByRole("link", { name: "সাপোর্ট ও অবদান" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "সেটিংস" }).click();
+    await page.getByRole("main").getByRole("link", { name: "সাপোর্ট ও অবদান" }).click();
     await expect(page).toHaveURL(/\/support$/);
     await expect(page.getByRole("heading", { level: 1, name: "সাপোর্ট ও অবদান" })).toBeVisible();
 

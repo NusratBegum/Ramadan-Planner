@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { AccessibilityControls } from "@/components/shared/accessibility-sidebar";
 import { Link } from "@/components/shared/link";
 import { usePathname } from "@/hooks/use-pathname";
 import { useTranslations } from "@/i18n/use-intl";
@@ -18,13 +17,13 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { LUCIDE_STROKE, MORE_ICON, PRIMARY_NAV, SECONDARY_NAV, SETTINGS_HREF, isNavActive, type NavItem } from "./nav-items";
+import { APP_NAV, LUCIDE_STROKE, MORE_ICON, PRIMARY_NAV, SECONDARY_NAV, WORSHIP_NAV, isNavActive, type NavItem } from "./nav-items";
 import { GuestAuthButtons, LanguageSegmented } from "./shell-actions";
 
 // Tab bar (compact and medium, below 835px; v4): full width on bg/bar with a hairline rule, 56 tall plus the safe
-// area, five equal labelled items (icon 24 + Footnote 13, 44 minimum). The selected item reads text/selected. The
-// fifth item opens the "More" sheet: every other destination as an inset-grouped list, the language and Text &
-// Theme. AppShell pads <main> by BOTTOM_NAV_CLEARANCE so content never hides behind it.
+// area, five labelled items as wide as their labels need (icon 24 + Footnote 13, 44 minimum). The selected item reads text/selected. The
+// fifth item opens the "More" sheet: every other destination as an inset-grouped list, and the language (Text &
+// Theme is in the header and in Settings). AppShell pads <main> by BOTTOM_NAV_CLEARANCE so content never hides behind it.
 
 const itemClass =
   "rp-pressable flex h-14 w-full min-w-11 flex-col items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rp-focus";
@@ -39,25 +38,20 @@ function TabContent({ icon: Icon, label }: { icon: NavItem["icon"]; label: strin
   );
 }
 
-// The app's own pages; everything else in the More sheet is a tool.
-const APP_HREFS = new Set(["/support", SETTINGS_HREF, "/admin/announcements"]);
-
 function MoreSheetBody({ onNavigate }: { onNavigate: () => void }) {
   const t = useTranslations("nav");
   const tCommon = useTranslations("common");
-  const tA11y = useTranslations("accessibility");
   const pathname = usePathname();
   const isAdmin = useIsAdmin();
-  const items = SECONDARY_NAV.filter((i) => !i.adminOnly || isAdmin);
 
   return (
     <div className="flex flex-col gap-6 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-      {/* Grouped like Figma page 12, D6: tools, then the app's own pages. */}
+      {/* Grouped like Figma page 12, D6: worship, then the app's own pages. */}
       <nav aria-label={t("more")} className="flex flex-col gap-6">
         {(
           [
-            ["tools", t("moreTools"), items.filter((i) => !APP_HREFS.has(i.href))],
-            ["app", tCommon("app"), items.filter((i) => APP_HREFS.has(i.href))],
+            ["worship", t("worship"), WORSHIP_NAV],
+            ["app", tCommon("app"), APP_NAV.filter((i) => !i.adminOnly || isAdmin)],
           ] as const
         ).map(([key, caption, group]) => (
           <section key={key} aria-labelledby={`more-${key}`} className="flex flex-col gap-2">
@@ -80,7 +74,7 @@ function MoreSheetBody({ onNavigate }: { onNavigate: () => void }) {
                       )}
                     >
                       <Icon size={24} strokeWidth={LUCIDE_STROKE} className="shrink-0 text-rp-icon" />
-                      <span className="min-w-0 flex-1">{t(item.href === "/reminders" ? "remindersShort" : item.labelKey)}</span>
+                      <span className="min-w-0 flex-1">{t(item.labelKey)}</span>
                       <ChevronRight size={20} strokeWidth={LUCIDE_STROKE} aria-hidden className="shrink-0 text-rp-muted" />
                     </Link>
                   </li>
@@ -109,12 +103,6 @@ function MoreSheetBody({ onNavigate }: { onNavigate: () => void }) {
         </Show>
         <GuestAuthButtons stacked />
       </div>
-      <section aria-labelledby="more-a11y" className="flex flex-col gap-3 rounded-rp-md bg-rp-surface p-4">
-        <h3 id="more-a11y" className="rp-headline text-rp-ink">
-          {tA11y("title")}
-        </h3>
-        <AccessibilityControls />
-      </section>
     </div>
   );
 }
@@ -130,7 +118,7 @@ export function MobileNav() {
       aria-label={t("mainNav")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-rp-rule bg-rp-bar pb-[env(safe-area-inset-bottom)] regular:hidden"
     >
-      <ul className="mx-auto grid max-w-[834px] grid-cols-5 px-2">
+      <ul className="mx-auto grid max-w-[834px] grid-cols-[repeat(5,auto)] px-2">
         {PRIMARY_NAV.map((item) => {
           const active = isNavActive(pathname, item.href);
           return (

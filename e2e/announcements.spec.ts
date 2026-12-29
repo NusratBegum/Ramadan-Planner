@@ -31,8 +31,7 @@ test("no announcement, no line on Today", async ({ page }) => {
   await expect(page.getByTestId("announcement-notice")).toHaveCount(0);
 });
 
-test("/announcements has its title and is in the More menu", async ({ page }) => {
+test("/announcements has its title", async ({ page }) => {
   await visit(page, "/announcements");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("ঘোষণা");
-  await expect(page.locator('a[href="/announcements"]').first()).toBeAttached();
 });
