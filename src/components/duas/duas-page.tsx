@@ -11,6 +11,7 @@ import { DUAS, DUA_CATEGORIES, duasIn, type DuaCategory } from "@/lib/duas";
 import type { QuranDua, QuranDuaTopic } from "@/lib/quran-duas";
 import { matchesText } from "@/lib/quran-search";
 import { DuaCard } from "./dua-card";
+import { DuasTabs } from "./duas-tabs";
 import { useDuaFavourites } from "./dua-actions";
 import { QuranDuaCard, useQuranDuaTitle } from "./quran-dua-card";
 
@@ -61,10 +62,7 @@ export function DuasPage({ quranDuas = [] }: { quranDuas?: readonly QuranDua[] }
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <div className="space-y-1">
-        <h1 className="rp-large-title text-rp-ink">{t("title")}</h1>
-        <p className="rp-small text-rp-muted">{t("intro")}</p>
-      </div>
+      <DuasTabs current="/duas" intro={t("intro")} />
 
       <div className="flex flex-wrap gap-2">
         <div className="relative min-w-0 flex-[1_1_220px]">

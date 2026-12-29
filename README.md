@@ -4,7 +4,7 @@
 
 # Ramadan Planner
 
-A free, Bengali-first Ramadan companion: prayer, sehri and iftar times for your district, a daily amal planner, the Quran, sourced duas and reminders. English is the second language.
+A free, Bengali-first Ramadan companion: prayer, sehri and iftar times for your district, a daily deeds planner, the Quran, sourced duas and reminders. English is the second language.
 
 [![CI](https://github.com/tahmidbintaslim/Ramadan-Planner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tahmidbintaslim/Ramadan-Planner/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/tahmidbintaslim/Ramadan-Planner)](LICENSE)
@@ -18,9 +18,9 @@ A free, Bengali-first Ramadan companion: prayer, sehri and iftar times for your 
 
 You can use the app as a guest, with your data kept in the browser, or sign in to save it to the database.
 
-| Today | Sehri & Iftar timetable | Amal | Quran |
+| Today | Sehri & Iftar timetable | Daily Deeds | Quran |
 | --- | --- | --- | --- |
-| ![Today screen in English: the next prayer with its countdown, and the sehri and iftar times](public/home/phone-en-light-today.webp) | ![The 30-day sehri and iftar timetable in English](public/home/phone-en-light-timetable.webp) | ![The Amal screen in English: today's amal list and the salah tracker](public/home/phone-en-light-plan.webp) | ![The Quran reader in English showing a surah with Arabic text and translation](public/home/phone-en-light-quran-1.webp) |
+| ![Today screen in English: the next prayer with its countdown, and the sehri and iftar times](public/home/phone-en-light-today.webp) | ![The 30-day sehri and iftar timetable in English](public/home/phone-en-light-timetable.webp) | ![The Daily Deeds screen in English: today's list and the salah tracker](public/home/phone-en-light-plan.webp) | ![The Quran reader in English showing a surah with Arabic text and translation](public/home/phone-en-light-quran-1.webp) |
 
 These are the captures the landing page uses (`public/home`).
 
@@ -34,9 +34,9 @@ Recorded on 2026-10-26 with Playwright against the live demo, as a guest (no sig
 
 What this branch ships (the live demo may lag behind it; see [Status](#status)):
 
-- **আজ (Today):** the next prayer and its countdown, Sehri and Iftar, the five prayer times, one sourced card for the moment (the sehri niyyah, the iftar dua, or the day's ayah) and a link to today's amal. The app uses AlAdhan with the calculation method and Asr school for the selected location. If AlAdhan is unreachable, the server calculates the times locally. Every time follows the 12-hour or 24-hour setting.
+- **আজ (Today):** the next prayer and its countdown, Sehri and Iftar, the five prayer times, one sourced card for the moment (the sehri niyyah, the iftar dua, or the day's ayah) and a link to today's deeds. The app uses AlAdhan with the calculation method and Asr school for the selected location. If AlAdhan is unreachable, the server calculates the times locally. Every time follows the 12-hour or 24-hour setting.
 - **সময়সূচি (Sehri & Iftar Timetable):** the 30-day timetable for the stored district, or Dhaka (Asia/Dhaka) when none is stored; print and share. Outside Ramadan it shows the next one.
-- **আমল (Amal):** today's checklist by time of day, the salah tracker (five prayers), Quran khatm progress, your own goals and an optional Ramadan journal. In the last ten nights it switches to the night view with the odd nights and the Laylatul Qadr dua.
+- **আমল (Daily Deeds):** today's checklist by time of day, the salah tracker (five prayers), Quran khatm progress, your own goals and an optional Ramadan journal. In the last ten nights it switches to the night view with the odd nights and the Laylatul Qadr dua.
 - **কুরআন (Quran):** 114 surahs with Arabic (Amiri Quran), Bengali and English text and recitation audio, with "pick up from here". It reads from the database and falls back to [quranapi.pages.dev](https://quranapi.pages.dev).
 - **দোয়া ও যিকির (Duas & Adhkar):** the sehri niyyah, the iftar dua and the Laylatul Qadr dua with Arabic, transliteration, meaning and source.
 - **কিবলা (Qibla):** the bearing and distance to the Kaaba, worked out on the device, with a live compass on phones.

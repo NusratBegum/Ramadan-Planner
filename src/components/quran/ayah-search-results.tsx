@@ -4,12 +4,12 @@ import { Link } from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isHiddenPath } from "@/config/features";
 import { formatLocalizedNumber } from "@/lib/locale-number";
 import type { SurahInfo } from "@/lib/quran";
 import { savedSearchIndex } from "@/lib/quran-offline";
 import { lastReadHref } from "@/lib/quran-last-read";
 import { highlight, matchesText, searchAyahs, type QuranSearchResults } from "@/lib/quran-search";
+import { MeaningSearch } from "./meaning-search";
 import { ROW, surahName } from "./surah-row";
 
 type Found = QuranSearchResults & { onDevice: boolean };
@@ -88,6 +88,8 @@ export function AyahSearchResults({ query, surahs }: { query: string; surahs: Su
         </Card>
       ) : null}
 
+      {state.status !== "loading" ? <MeaningSearch query={query} /> : null}
+
       {state.status === "done" && state.results.length > 0 ? (
         <>
           <Card className="gap-0 overflow-hidden py-0">
@@ -128,11 +130,6 @@ export function AyahSearchResults({ query, surahs }: { query: string; surahs: Su
         </>
       ) : null}
 
-      {state.status === "done" && state.total === 0 && !isHiddenPath("/ask") ? (
-        <Button asChild variant="soft">
-          <Link href="/ask">{t("byMeaning")}</Link>
-        </Button>
-      ) : null}
     </section>
   );
 }

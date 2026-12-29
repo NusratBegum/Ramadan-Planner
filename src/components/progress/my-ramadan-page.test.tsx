@@ -70,7 +70,7 @@ describe("MyRamadanPage during Ramadan", () => {
     writeGuestDay("2027-02-10", { prayers: { fajr: true, isha: true }, amal: ["Dhikr"] });
     setFast("2027-02-10", true);
     show();
-    expect(cell(2)).toHaveAccessibleName(/2 of the 5 prayers, Fast kept, 1 amal$/);
+    expect(cell(2)).toHaveAccessibleName(/2 of the 5 prayers, Fast kept, 1 deed$/);
     expect(cell(3)).toHaveAccessibleName(/nothing noted$/);
     expect(cell(12)).toHaveAttribute("aria-current", "date");
     expect(cell(13)).toBeDisabled();
@@ -166,7 +166,7 @@ describe("MyRamadanPage before Ramadan", () => {
     state.today = "2027-01-20";
     show();
     expect(screen.getByTestId("days-left")).toHaveTextContent("20 days until Ramadan");
-    expect(screen.getByRole("link", { name: /Your amal list/ })).toHaveAttribute("href", "/plan");
+    expect(screen.getByRole("link", { name: /Your list of deeds/ })).toHaveAttribute("href", "/plan");
     expect(screen.queryByTestId("day-grid")).toBeNull();
     expect(screen.queryByTestId("last-ramadan")).toBeNull();
   });

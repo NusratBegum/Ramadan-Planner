@@ -44,7 +44,7 @@ export function robotsTxt(baseUrl: string): string {
 export function llmsTxt(baseUrl: string): string {
   return `# Ramadan Planner (রমজান প্ল্যানার)
 
-> A free, Bengali-first Ramadan companion: sehri, iftar and prayer times for every Bangladesh district and cities worldwide, a Ramadan timetable, a daily amal planner, the Quran with translations and recitation, and reminders. No ads${accountRequired() ? "; the app needs a free account, the district timetables do not" : ", no account needed"}. Every page is in Bengali; add ?lang=en for English.
+> A free, Bengali-first Ramadan companion: sehri, iftar and prayer times for every Bangladesh district and cities worldwide, a Ramadan timetable, a daily deeds planner, the Quran with translations and recitation, and reminders. No ads${accountRequired() ? "; the app needs a free account, the district timetables do not" : ", no account needed"}. Every page is in Bengali; add ?lang=en for English.
 
 ## Pages
 

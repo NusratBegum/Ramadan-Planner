@@ -29,7 +29,7 @@ export function DayGrid({ days, onOpen }: { days: readonly DaySummary[]; onOpen:
       d.prayers > 0 ? t("saidPrayers", { n: n(d.prayers) }) : null,
       d.fast ? t("fastKept") : null,
       d.quran ? t("kinds.quran") : null,
-      d.amal > 0 ? t("saidAmal", { n: n(d.amal) }) : null,
+      d.amal > 0 ? t("saidAmal", { n: n(d.amal), count: d.amal }) : null,
       d.journal ? t("kinds.journal") : null,
     ].filter(Boolean);
     return `${name}: ${parts.length > 0 ? parts.join(", ") : t("nothingNoted")}`;

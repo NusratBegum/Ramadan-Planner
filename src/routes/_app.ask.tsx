@@ -1,17 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { pageHead, msg, rootData } from "@/lib/seo";
-import { AskPage } from "@/components/ask/ask-page";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// Keeps the `_app` noindex: the page is a search box with no content of its own.
+// The search by meaning moved into the Quran search: old links and bookmarks go there.
 export const Route = createFileRoute("/_app/ask")({
-  head: ({ matches }) => {
-    const root = rootData(matches);
-    return pageHead({
-      matches,
-      title: msg(root, "ask", "metaTitle", "Ask"),
-      description: msg(root, "ask", "metaDescription"),
-      canonicalPath: "/ask",
-    });
+  beforeLoad: () => {
+    throw redirect({ to: "/quran", statusCode: 301 });
   },
-  component: AskPage,
 });

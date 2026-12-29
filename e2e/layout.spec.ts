@@ -108,7 +108,7 @@ test("the text size setting changes the text, and 150% fits a 320 px phone", asy
   await visit(page, "/settings");
   await expect(page.getByRole("main").getByText("ভাষা", { exact: true })).toHaveCSS("font-size", "25.5px");
   await page.setViewportSize({ width: 320, height: 700 });
-  for (const path of [...SCREENS, "/", "/contact", "/privacy", "/sehri-iftar", "/support", "/ask"]) {
+  for (const path of [...SCREENS, "/", "/contact", "/privacy", "/sehri-iftar", "/support"]) {
     await visit(page, path);
     expect(await overflow(page), path).toBeLessThanOrEqual(0);
   }
@@ -146,9 +146,9 @@ test.describe("below the phone's clock", () => {
   });
 });
 
-test("the example question fits its field on a phone, and browsers are told not to translate", async ({ page }) => {
+test("the search hint fits its field on a phone, and browsers are told not to translate", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await visit(page, "/ask");
+  await visit(page, "/quran");
   await expect(page.locator('meta[name="google"]')).toHaveAttribute("content", "notranslate");
   const spare = await page.locator("main input").first().evaluate((e: HTMLInputElement) => {
     const s = getComputedStyle(e);
