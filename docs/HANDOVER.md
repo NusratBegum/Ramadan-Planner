@@ -96,6 +96,7 @@ left for after launch, because it needs sign-in tested by hand.
   of the daily texts at `/admin/daily-content`; then turn on `dailyContent` in `src/config/features.ts`).
 - **Hidden until a scholar answers:**
   - The sehri niyyah (`niyyah` in `src/config/features.ts`).
+  - Replacements from QuranEnc.com for the 44 meanings below (`docs/ayah-meanings.md`, flag `ayahMeanings`).
   - The Bengali meaning of 44 ayahs that are damaged in the publisher's own file (Tanzil `bn.bengali`); `shownBengali` in
     `src/lib/quran-text.ts` shows a note instead, and the Arabic and English stay. They need a correct source: 2:230 3:33 3:97 3:125 5:9
     5:64 6:83 6:151 9:28 9:86 10:83 11:40 12:76 13:4 16:5 16:7 16:44 17:59 17:111 18:95 20:59 20:96 22:3 22:41 23:68 23:71 23:88
