@@ -1,4 +1,5 @@
 import { isHiddenPath } from "@/config/features";
+import { accountRequired, isOpenPath } from "@/lib/account-wall";
 import { DISTRICTS } from "@/lib/districts";
 
 // robots.txt and sitemap.xml bodies. Ported from src/app/robots.txt/route.ts and src/app/sitemap.xml/route.ts
@@ -43,7 +44,7 @@ export function robotsTxt(baseUrl: string): string {
 export function llmsTxt(baseUrl: string): string {
   return `# Ramadan Planner (রমজান প্ল্যানার)
 
-> A free, Bengali-first Ramadan companion: sehri, iftar and prayer times for every Bangladesh district and cities worldwide, a Ramadan timetable, a daily amal planner, the Quran with translations and recitation, and reminders. No ads, no account needed. Every page is in Bengali; add ?lang=en for English.
+> A free, Bengali-first Ramadan companion: sehri, iftar and prayer times for every Bangladesh district and cities worldwide, a Ramadan timetable, a daily amal planner, the Quran with translations and recitation, and reminders. No ads${accountRequired() ? "; the app needs a free account, the district timetables do not" : ", no account needed"}. Every page is in Bengali; add ?lang=en for English.
 
 ## Pages
 
@@ -75,13 +76,16 @@ export function llmsTxt(baseUrl: string): string {
 // /duas joined in the Home design fixes (public, sourced duas). Features switched off in src/config/features.ts
 // (hadith today) are left out until they work.
 export const SITEMAP_STATIC_PAGES = ["/", "/features", "/pricing", "/contact", "/privacy", "/terms", "/quran", "/hadith", "/timetable", "/sehri-iftar", "/support", "/duas", "/zakat", "/qibla"].filter((p) => !isHiddenPath(p));
+/** Pages outside the app shell, never behind the account wall. */
+const SITE_PAGES = new Set(["/", "/features", "/pricing", "/contact", "/privacy", "/terms"]);
 export const SURAH_COUNT = 114;
 
 /** Every path the sitemap lists, in order (static pages, the district timetables, then /quran/1..114). */
 export function sitemapPaths(): string[] {
   const paths = [...SITEMAP_STATIC_PAGES, ...DISTRICTS.map((d) => `/sehri-iftar/${d.id}`)];
   for (let i = 1; i <= SURAH_COUNT; i++) paths.push(`/quran/${i}`);
-  return paths;
+  // Behind the account wall a crawler would only find the sign-up page.
+  return accountRequired() ? paths.filter((p) => SITE_PAGES.has(p) || isOpenPath(p)) : paths;
 }
 
 export function sitemapXml(baseUrl: string): string {

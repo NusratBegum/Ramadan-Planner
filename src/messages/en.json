@@ -80,6 +80,7 @@
         "unavailableSignUpTitle": "Account sign-up is unavailable right now",
         "unavailableBody": "We can't reach the account service right now. Don't worry: the app works fully without an account and keeps your progress on this device. Sign in later to see what's saved to your account.",
         "unavailableContinue": "Continue without an account",
+        "guestDataNote": "Used the app on this phone before? Your records are still here. You can add them once you have an account.",
         "unavailableRetry": "Try again"
     },
     "dashboard": {
@@ -1609,5 +1610,39 @@
         "saveError": "Could not save. Nothing was changed. Please try again.",
         "loadError": "The dates could not be loaded. The app keeps using the calculated dates.",
         "notReady": "The database table for these dates does not exist yet (migration 016). The app uses the calculated dates until then."
+    },
+    "newsletter": {
+        "title": "Want {appName} news by email?",
+        "body": "Now and then: help preparing for Ramadan, new features and launches. It is optional, and for people aged 18 or over. You can turn it off in Settings at any time. Reminders you turned on are separate.",
+        "yes": "Yes, send it",
+        "no": "No, thanks",
+        "setting": "Newsletter",
+        "failed": "That wasn't saved. Please try again."
+    },
+    "withAccount": {
+        "auth": {
+            "unavailableBody": "We can't reach the account service right now. You can use the app without an account for now. Your amal stays on this phone, and you can add it to your account when you sign in later."
+        },
+        "landing": {
+            "featurePrivacyDesc": "Your ibadah data is private. Sign-in runs on Clerk, and the app only reads and saves records linked to your own account."
+        },
+        "guestImport": {
+            "body": "What you kept on this phone before signing in: your amal list, reminders, and the amal, prayers, Quran and journal of today and of Ramadan days. Nothing already in your account is removed. You can also add it later under Account in Settings, but if you sign out before that, it is removed from this phone."
+        },
+        "onboarding": {
+            "welcomeNote": "You can change the language later in Settings"
+        },
+        "terms": {
+            "accountBody": "The app needs a free account. The website and the district timetables are open without one. Keep your sign-in details safe and use an email address that is yours. You can delete the account from Settings at any time."
+        },
+        "privacy": {
+            "intro": "We keep as little about you as we can. The app needs a free account, and nothing is sold or used for ads.",
+            "guestTitle": "Records kept without an account",
+            "guestBody": "What you kept in the app before opening an account is in this browser on your device. After you sign in, it is added to your account only if you say so. Daily history older than 120 days is removed automatically. Signing out, or clearing the site's data in your browser, removes all of it.",
+            "accountBody": "We store your email address, your profile (name, time zone and an approximate location), your amal plan and goals, daily prayer, Quran and journal entries, reminder rules, notification subscriptions and calendar connections, so they follow you to other devices. We also keep whether you want the newsletter and when you told us. It is sent only if you agree, and you can turn it off in Settings at any time."
+        },
+        "qibla": {
+            "metaDescription": "See the Qibla direction from your district or city, its angle from north and the distance to the Kaaba. Live compass on phones, with no ads."
+        }
     }
 }

@@ -19,14 +19,16 @@ const m = vi.hoisted(() => {
       $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
     },
     deleteUser: vi.fn(),
+    getUser: vi.fn(),
+    updateUserMetadata: vi.fn(),
   };
 });
 
 vi.mock("@tanstack/react-start/server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({ prisma: m.prisma }));
-vi.mock("@clerk/tanstack-react-start/server", () => ({ clerkClient: () => ({ users: { deleteUser: m.deleteUser } }) }));
+vi.mock("@clerk/tanstack-react-start/server", () => ({ clerkClient: () => ({ users: { deleteUser: m.deleteUser, getUser: m.getUser, updateUserMetadata: m.updateUserMetadata } }) }));
 
-import { deleteAccountImpl, exportAccountDataImpl } from "./account-impl";
+import { deleteAccountImpl, exportAccountDataImpl, setNewsletterImpl } from "./account-impl";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -42,7 +44,10 @@ describe("exportAccountDataImpl", () => {
       createdAt: new Date(0),
       updatedAt: new Date(0),
     });
-    const res = await exportAccountDataImpl(USER);
+    m.getUser.mockResolvedValue({ primaryEmailAddress: { emailAddress: "a@example.com" }, publicMetadata: { newsletter: { optedIn: true } } });
+    const res = await exportAccountDataImpl(USER, "user_abc");
+    expect(m.getUser).toHaveBeenCalledWith("user_abc");
+    expect(res.ok && JSON.parse(res.data)).toMatchObject({ email: "a@example.com", newsletter: { optedIn: true } });
     expect(res.ok).toBe(true);
     expect(m.prisma.userProfile.findUnique).toHaveBeenCalledWith({ where: { id: USER } });
     for (const table of ["prayerGoal", "planTask", "dailyLog", "reminderRule", "pushSubscription", "usageEvent"] as const) {
@@ -78,5 +83,18 @@ describe("deleteAccountImpl", () => {
     m.deleteUser.mockRejectedValue(new Error("clerk down"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(deleteAccountImpl(USER, "user_abc")).resolves.toEqual({ ok: false, error: "auth_delete_failed" });
+  });
+});
+
+describe("setNewsletterImpl", () => {
+  it("keeps when, to which wording and in which language the yes was given; a no does not erase it", async () => {
+    await setNewsletterImpl("user_abc", true, "bn");
+    expect(m.updateUserMetadata).toHaveBeenLastCalledWith("user_abc", {
+      publicMetadata: { newsletter: { optedIn: true, consentedAt: expect.any(String), wording: 1, locale: "bn" } },
+    });
+    await setNewsletterImpl("user_abc", false, "bn");
+    expect(m.updateUserMetadata).toHaveBeenLastCalledWith("user_abc", {
+      publicMetadata: { newsletter: { optedIn: false, declinedAt: expect.any(String) } },
+    });
   });
 });

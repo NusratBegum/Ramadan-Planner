@@ -15,6 +15,7 @@ import { useTodayPlan } from "@/components/plan/use-today-plan";
 import { nightEveningISO } from "@/components/plan/plan-logic";
 import { deviceTimeZone, nextDayISO, useHomeTimings } from "./use-home-timings";
 import { usePrayerReminders } from "./use-prayer-reminders";
+import { NewsletterCard } from "@/components/settings/newsletter";
 import { GuestImportCard } from "./guest-import-card";
 import { AnnouncementsStrip } from "@/components/shared/announcements-strip";
 
@@ -114,6 +115,7 @@ export function TodayContent({ initialNow }: { initialNow?: Date }) {
         onDismissSadaqah={() => sadaqah.dismiss()}
         onRetry={home.retry}
       />
+      <NewsletterCard />
     </div>
   );
 }

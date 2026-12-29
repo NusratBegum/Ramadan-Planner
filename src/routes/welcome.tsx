@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { requireAccount } from "@/lib/account-wall";
 import { readStoredLocation } from "@/lib/user-location";
 import { msg, pageHead, rootData } from "@/lib/seo";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
@@ -12,7 +13,8 @@ export const Route = createFileRoute("/welcome")({
   validateSearch: (search: Record<string, unknown>): { step?: WelcomeStep } =>
     search.step === "location" ? { step: "location" } : {},
   // A device that has finished onboarding never re-enters it (e.g. pressing back from Today).
-  beforeLoad: () => {
+  beforeLoad: (ctx) => {
+    requireAccount(ctx);
     if (typeof window !== "undefined" && readStoredLocation() !== null) throw redirect({ to: "/today", replace: true });
   },
   head: ({ matches }) => {
