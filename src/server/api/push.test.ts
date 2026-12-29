@@ -214,6 +214,45 @@ describe("dispatch outcomes", () => {
       vi.useRealTimers();
     }
   });
+
+  it("a push the database refuses does not stop the user's other reminders, and the run reports the failure", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-01T00:01:00.000Z") }); // 06:01 in Dhaka
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("RESEND_API_KEY", "re_fake_key_for_tests");
+    try {
+      const rule = { type: "fajr", label: null, offsetMinutes: 0 };
+      m.prisma.userProfile.findMany.mockResolvedValue([
+        {
+          id: clerkIdToUuid("user_a"),
+          timezone: "Asia/Dhaka",
+          latitude: 23.8,
+          longitude: 90.4,
+          locale: "en",
+          locationLabel: "Dhaka",
+          reminderRules: [
+            { ...rule, id: "r1", channels: ["push"] },
+            { ...rule, id: "r2", channels: ["push", "email"] },
+          ],
+          pushSubscriptions: [{ id: "s1", endpoint: "https://fcm.googleapis.com/fcm/send/1", keys: { p256dh: "p", auth: "a" } }],
+        },
+      ]);
+      m.getUserList.mockResolvedValue({
+        data: [{ id: "user_a", primaryEmailAddressId: "e", emailAddresses: [{ id: "e", emailAddress: "a@example.com", verification: { status: "verified" } }] }],
+      });
+      m.fetchPrayerTimes.mockResolvedValue({
+        prayerTimes: { sehri: "04:40", iftar: "18:00", fajr: "06:00", dhuhr: "12:00", asr: "15:30", maghrib: "18:00", isha: "19:30" },
+      });
+      m.prisma.pushDeliveryLog.create.mockRejectedValueOnce(new Error("Foreign key constraint violated")).mockResolvedValue({});
+      m.webpush.sendNotification.mockResolvedValue({});
+      const res = await handlePushDispatchGet(get(auth));
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, checked: 2, delivered: 1, emailed: 1, skippedUsers: 1 });
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe("POST /api/push/subscribe", () => {
