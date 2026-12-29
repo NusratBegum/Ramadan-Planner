@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { ChecklistCards } from "@/components/plan/checklist";
 import { progressCopy } from "@/components/plan/plan-logic";
@@ -12,13 +12,14 @@ export function AmalDemo() {
   const t = useTranslations("plan");
   const tLanding = useTranslations("landing");
   const locale = useLocale();
+  const titleId = useId();
   const [done, setDone] = useState<readonly string[]>(["sehri"]);
   const n = (v: number) => formatLocalizedNumber(v, locale);
   const count = { done: n(done.length), total: n(ITEMS.length) };
   return (
     <div className="flex flex-col gap-3 bg-rp-page px-3 py-6 text-start">
       <div className="flex items-baseline justify-between gap-2 px-1">
-        <h4 id="amal-demo-title" className="rp-headline text-rp-ink">
+        <h4 id={titleId} className="rp-headline text-rp-ink">
           {t("todayAmal")}
         </h4>
         <span aria-hidden="true" className="rp-headline tabular-nums text-rp-accent">
@@ -28,7 +29,7 @@ export function AmalDemo() {
       <Progress aria-hidden="true" value={(done.length / ITEMS.length) * 100} className="[&>*]:motion-reduce:transition-none" />
       <p className="rp-caption px-1 text-rp-muted">{tLanding("amalDemoNote")}</p>
       <ChecklistCards
-        labelledBy="amal-demo-title"
+        labelledBy={titleId}
         items={ITEMS.map((id) => ({ id, title: t(`items.${id}`), done: done.includes(id) }))}
         onToggle={({ id }, on) => setDone((d) => (on ? [...d, id] : d.filter((x) => x !== id)))}
       />
