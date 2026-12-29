@@ -16,6 +16,10 @@ describe("content security policy", () => {
       expect(directive("script-src")).toContain(host);
       expect(directive("connect-src")).toContain(host);
     }
+    // Clerk Protect: without these, Clerk can refuse every sign-up. Its API is not on port 443, so connect-src needs ":*".
+    expect(directive("script-src")).toContain("https://*.protect.clerk.com");
+    expect(directive("frame-src")).toContain("https://*.protect.clerk.com");
+    expect(directive("connect-src")).toContain("https://*.protect.clerk.com:*");
     // The location picker's worldwide city search calls Open-Meteo geocoding from the browser.
     expect(directive("connect-src")).toContain("https://geocoding-api.open-meteo.com");
     // /ask calls the Peace AI search edge function from the browser.
