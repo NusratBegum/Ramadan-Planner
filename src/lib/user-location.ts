@@ -1,6 +1,6 @@
 // The guest's chosen location (first-run onboarding), kept on the device only (localStorage). The Home reads it
 // to request /api/timings for that place without a geolocation prompt.
-import { DEFAULT_DISTRICT_ID, districtById, nearestDistrict, type District } from "@/lib/districts";
+import { DEFAULT_DISTRICT_ID, districtById, nearestDistricts, type District } from "@/lib/districts";
 import { defaultMethodForCountry, isCountryCode, isMethodId, isSchool, type MethodId, type School } from "@/lib/calc-method";
 import { parseTimeAdjust, type TimeAdjust } from "@/lib/time-adjust";
 import { getCountryCodeForCoordinates, getCountryCodeForTimezone } from "@/lib/hijri-offsets";
@@ -93,9 +93,6 @@ export function defaultLocation(now = new Date()): StoredLocation {
   return locationFromDistrict(districtById(DEFAULT_DISTRICT_ID)!, "default", now);
 }
 
-/** Within this distance of a district town (and on a Bangladesh-zone device) a position is named after it. */
-export const DISTRICT_LABEL_RADIUS_KM = 25;
-
 /** True for a zone the runtime knows (an IANA name such as "Asia/Dhaka"). */
 export function isValidTimeZone(tz: unknown): tz is string {
   if (typeof tz !== "string" || !tz || tz.length > 64) return false;
@@ -107,26 +104,37 @@ export function isValidTimeZone(tz: unknown): tz is string {
   }
 }
 
-/**
- * A device position. The times use the device's own zone (a position just over the border, e.g. Agartala or
- * Siliguri, keeps Asia/Kolkata). It is named after the nearest district only on a Bangladesh-zone device and
- * within DISTRICT_LABEL_RADIUS_KM of the district town.
- */
+/** A device position abroad, in the device's own zone (Agartala or Siliguri, just over the border, keep Asia/Kolkata). */
 export function locationFromCoords(lat: number, lng: number, deviceTz: string, now = new Date()): StoredLocation {
   const tz = isValidTimeZone(deviceTz) ? deviceTz : BD_TIME_ZONE;
-  const near = tz === BD_TIME_ZONE || tz === "Asia/Dacca" ? nearestDistrict(lat, lng, DISTRICT_LABEL_RADIUS_KM) : undefined;
   return {
     v: 2,
     kind: "geo",
-    ...(near ? { districtId: near.id } : {}),
     lat: coarse(lat),
     lng: coarse(lng),
     tz,
     // No free reverse geocoder without a key (Open-Meteo has none): the zone's city names the place.
     label: zoneCity(tz),
-    ...withCountry(near ? "BD" : countryForPlace(tz, lat, lng)),
+    ...withCountry(countryForPlace(tz, lat, lng)),
     savedAt: now.toISOString(),
   };
+}
+
+/** Next to Bangladesh a position cannot tell the country (Agartala is 25 km from a district town): the phone's zone does. */
+const NEIGHBOUR_ZONES = ["Asia/Kolkata", "Asia/Calcutta", "Asia/Yangon", "Asia/Rangoon"];
+
+/**
+ * The place for a device position. In Bangladesh, whatever other zone the phone's clock is set to, it is a district,
+ * because only a district has the official times: the one with the nearest town, plus the next nearest for the visitor
+ * to correct it (near a border the nearest town can be the neighbour's, whose iftar may be a minute early). Null when
+ * a Bangladesh-zone device is not in Bangladesh.
+ * shortcut: abroad the zone is the phone's, not the position's; look it up when phones on another zone matter there.
+ */
+export function detectPlace(lat: number, lng: number, deviceTz: string): { place: StoredLocation; near: District[] } | null {
+  const near = NEIGHBOUR_ZONES.includes(deviceTz) ? [] : nearestDistricts(lat, lng);
+  if (near.length) return { place: locationFromDistrict(near[0]), near };
+  if (!isValidTimeZone(deviceTz) || deviceTz === BD_TIME_ZONE || deviceTz === "Asia/Dacca") return null;
+  return { place: locationFromCoords(lat, lng, deviceTz), near };
 }
 
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);

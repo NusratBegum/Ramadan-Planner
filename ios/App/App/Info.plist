@@ -82,5 +82,7 @@
 		<string>clerk.ramadan.tahmid.space</string>
 		<string>accounts.ramadan.tahmid.space</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>আপনার এলাকার সেহরি, ইফতার ও নামাজের সময় দেখাতে। To show sehri, iftar and prayer times for where you are.</string>
 </dict>
 </plist>

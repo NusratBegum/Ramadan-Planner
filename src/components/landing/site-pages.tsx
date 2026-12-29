@@ -7,7 +7,7 @@ import { BellIcon, CodeIcon, HeartIcon, TasbihIcon, AlertIcon, type IconProps } 
 import { SUPPORT_CONFIG, mailtoHref } from "@/config/support";
 import { cn } from "@/lib/utils";
 import { CookieChoice } from "./cookie-consent";
-import { IconTile, Ticks } from "./landing-page";
+import { IconTile, Ticks } from "./icon-tile";
 import { MarketingShell, marketingSection, useStartHref } from "./marketing-shell";
 
 type Icon = ComponentType<IconProps> | ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;

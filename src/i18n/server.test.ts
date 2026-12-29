@@ -10,7 +10,20 @@ import { getCookie } from "@tanstack/react-start/server";
 describe("i18n server helpers", () => {
     it("loadMessages returns the real file's keys", async () => {
         const m = await loadMessages("bn");
-        expect(Object.keys(m)).toEqual(Object.keys(bn));
+        expect([...Object.keys(m), "withAccount"]).toEqual(Object.keys(bn));
+    });
+
+    it("shows the 'account needed' texts only when an account is required, and only over texts that exist", async () => {
+        const off = (await loadMessages("en")) as Record<string, Record<string, string>>;
+        vi.stubEnv("VITE_ACCOUNT_REQUIRED", "true");
+        const on = (await loadMessages("en")) as Record<string, Record<string, string>>;
+        vi.unstubAllEnvs();
+        expect(off.terms.accountBody).toMatch(/do not need an account/);
+        expect(on.terms.accountBody).toMatch(/needs a free account/);
+        expect(on.terms.useBody).toBe(off.terms.useBody);
+        for (const [area, texts] of Object.entries(bn.withAccount)) {
+            for (const key of Object.keys(texts)) expect(off[area], `${area}.${key}`).toHaveProperty(key);
+        }
     });
 
     it("loadMessages(en) loads the English file, not the Bengali one", async () => {

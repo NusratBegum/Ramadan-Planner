@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, visit } from "./fixtures";
 
 // The public district timetables: server-rendered official rows, search tags, and the share picture.
 test.describe("district timetables", () => {
@@ -58,6 +58,17 @@ test.describe("district timetables", () => {
     await page.getByRole("link", { name: /অ্যাপে সিলেট জেলা/ }).click();
     await expect(page).toHaveURL(/\/today/);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("rp_location")!).districtId)).toBe("sylhet");
+  });
+});
+
+test.describe("a district page opened abroad", () => {
+  test.use({ appLocale: undefined, extraHTTPHeaders: { "x-vercel-ip-country": "GB" } });
+
+  test("using the district in the app opens Today in Bengali", async ({ page }) => {
+    await visit(page, "/sehri-iftar/sylhet");
+    await page.getByRole("link", { name: "Use Sylhet in the app" }).click();
+    await expect(page).toHaveURL(/\/today/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "bn");
   });
 });
 

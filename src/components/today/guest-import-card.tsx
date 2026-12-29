@@ -36,20 +36,20 @@ const hadFailed = () => {
 
 /**
  * After sign-in, when this device still holds a guest's records: asks before adding them, because the phone may have
- * been someone else's until now and a journal is private.
+ * been someone else's until now and a journal is private. In Settings it stays available after "Not now".
  */
-export function GuestImportCard() {
+export function GuestImportCard({ inSettings = false }: { inSettings?: boolean }) {
   const { isGuest, loading } = useAuth();
   const season = useRamadanSeason();
   const months = useMemo(() => season && [season.month, season.previous], [season]);
   if (loading || isGuest || !months) return null;
-  return <Card months={months} />;
+  return <Card months={months} inSettings={inSettings} />;
 }
 
-function Card({ months }: { months: Parameters<typeof importGuestRecords>[0] }) {
+function Card({ months, inSettings }: { months: Parameters<typeof importGuestRecords>[0]; inSettings: boolean }) {
   const t = useTranslations("guestImport");
   const todayISO = useLocalTodayISO();
-  const offer = useSyncExternalStore(subscribeNoop, () => !wasDismissed() && hasGuestRecords(months, todayISO), () => false);
+  const offer = useSyncExternalStore(subscribeNoop, () => (inSettings || !wasDismissed()) && hasGuestRecords(months, todayISO), () => false);
   const failedBefore = useSyncExternalStore(subscribeNoop, hadFailed, () => false);
   const [state, setState] = useState<"idle" | "busy" | "failed" | "closed">("idle");
   if (state === "closed" || (state !== "busy" && !offer)) return null;
@@ -80,7 +80,7 @@ function Card({ months }: { months: Parameters<typeof importGuestRecords>[0] }) 
         >
           {busy ? t("adding") : t("add")}
         </Button>
-        {busy ? null : (
+        {busy || inSettings ? null : (
           <Button
             type="button"
             variant="quiet"

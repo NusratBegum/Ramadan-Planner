@@ -44,6 +44,10 @@ it("'Not now' closes it for good and moves nothing", () => {
   cleanup();
   show();
   expect(card()).toBeNull();
+  // Settings still offers them: with an account required there is no other way back to them.
+  render(<WithIntl locale="en"><GuestImportCard inSettings /></WithIntl>);
+  expect(card()).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
   expect(m.importGuestRecords).not.toHaveBeenCalled();
 });
 

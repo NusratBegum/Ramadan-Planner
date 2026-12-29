@@ -1,5 +1,6 @@
 import { createTranslator, type AbstractIntlMessages } from "use-intl/core";
 import { getUserLocale, parseLocale, type Locale } from "@/lib/locale";
+import { accountRequired } from "@/lib/account-wall";
 import { withBrand } from "./brand";
 
 export { LOCALES, DEFAULT_LOCALE, parseLocale, type Locale } from "@/lib/locale";
@@ -10,7 +11,12 @@ export const getLocaleFromRequest = (): Promise<Locale> => getUserLocale();
 export async function loadMessages(locale: Locale): Promise<AbstractIntlMessages> {
     // parseLocale guards the dynamic path against unexpected values.
     // Brand mentions in other messages are filled from common.appName (see brand.ts).
-    return withBrand((await import(`../messages/${parseLocale(locale)}.json`)).default);
+    const { withAccount, ...messages } = (await import(`../messages/${parseLocale(locale)}.json`)).default;
+    if (accountRequired()) {
+        // The texts that say "no account needed" have a second version for when one is (same keys, under withAccount).
+        for (const [area, texts] of Object.entries(withAccount)) messages[area] = { ...messages[area], ...(texts as object) };
+    }
+    return withBrand(messages);
 }
 
 export async function getTranslator(locale: Locale, namespace?: string) {
