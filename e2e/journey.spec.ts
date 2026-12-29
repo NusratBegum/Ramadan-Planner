@@ -63,9 +63,31 @@ test("landing hero: the chips switch the phone's screen, and the scene stays ins
   await visit(page, "/");
   const phone = page.locator(".rp-hero-phone");
   await expect(phone.locator("[data-active] img").first()).toHaveAttribute("src", /-plan\.webp$/);
-  await page.getByRole("button", { name: "কুরআন", exact: true }).click();
+  const quran = page.getByRole("group", { name: /^ফোনে/ }).getByRole("button", { name: "কুরআন", exact: true });
+  await quran.click();
   await expect(phone.locator("[data-active] img").first()).toHaveAttribute("src", /-quran-1\.webp$/);
-  await expect(page.getByRole("button", { name: "কুরআন", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(quran).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(appErrors()).toEqual([]);
+});
+
+test("landing features: the link leads there, and the chips follow the scroll or the swipe and jump to any feature", async ({ page, appErrors }) => {
+  await visit(page, "/");
+  await page.getByRole("link", { name: "রমজানের জন্য যা যা দরকার" }).click();
+  await expect(page.locator("#features")).toBeFocused();
+  // The smooth scroll has arrived: the section starts under the 64px header.
+  await expect.poll(async () => Math.abs((await page.locator("#features").boundingBox())!.y - 64)).toBeLessThan(3);
+  const chip = (name: string) => page.locator("#features").getByRole("button", { name, exact: true });
+  const cards = page.getByTestId("feature-list").getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3 }) });
+  for (const [i, name] of ["আজ", "আমল", "কুরআন", "সময়সূচি", "দোয়া ও তাসবিহ"].entries()) {
+    await chip(name).click();
+    await expect(chip(name)).toHaveAttribute("aria-pressed", "true");
+    await expect(cards.nth(i).getByRole("heading", { level: 3 })).toBeInViewport();
+  }
+  // Without the chips: back to the first feature by scrolling (a phone swipes the row instead).
+  if ((page.viewportSize()?.width ?? 0) < 835) await page.getByTestId("feature-list").evaluate((ul) => ul.scrollTo({ left: 0 }));
+  else await cards.first().evaluate((li) => li.scrollIntoView({ block: "center" }));
+  await expect(chip("আজ")).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   expect(appErrors()).toEqual([]);
 });

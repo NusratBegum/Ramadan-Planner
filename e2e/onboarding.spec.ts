@@ -391,15 +391,16 @@ test("landing shows today's live times for Dhaka, never sample times (#32)", asy
   await expect(today).toContainText("আসর");
   await expect(today).toContainText("বিকাল ৪:১৮");
   await expect(today).toContainText("সন্ধ্যা ৫:৫৮");
-  await expect(page.locator("main")).not.toContainText("নমুনা");
+  // The live card only: the amal to try further down is a sample and says so.
+  await expect(today).not.toContainText("নমুনা");
   // The sources are in the footer only.
   await expect(page.locator("main")).not.toContainText("উৎস:");
   await expect(page.getByRole("contentinfo")).toContainText("AlAdhan");
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "সময়সূচি" })).toHaveAttribute("href", "/timetable");
   await expect(page.locator('footer a[href="/support"]')).toBeVisible();
   // The homepage v2 sections (Figma page 11) render on the server.
-  for (const name of ["রমজানের জন্য যা যা দরকার", "যেকোনো ডিভাইসে", "সাপোর্ট ও অবদান"]) {
-    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  for (const [level, name] of [[2, "রমজানের জন্য যা যা দরকার"], [3, "যেকোনো ডিভাইসে"], [2, "সাপোর্ট ও অবদান"]] as const) {
+    await expect(page.getByRole("heading", { level, name })).toBeVisible();
   }
 });
 

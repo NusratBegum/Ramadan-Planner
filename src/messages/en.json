@@ -501,7 +501,6 @@
         "tickNoAds": "No ads",
         "navFeatures": "Features",
         "heroArtLabel": "{appName} screens on a phone",
-        "featEyebrow": "Features",
         "featTitle": "Everything you need for Ramadan",
         "featSub": "Every image is a real screen from the app.",
         "fTodayTag": "Today",
@@ -526,10 +525,8 @@
         "fDua1": "Duas for iftar and the last ten nights, with transliteration, meaning and source.",
         "fDua2": "Plus a tasbih counter and a simple zakat calculator.",
         "shotAlt": "{appName}’s {screen} screen",
-        "videoEyebrow": "Video",
         "videoTitle": "See it in 30 seconds",
         "videoLabel": "30-second screen recording of {appName}, no sound",
-        "trustEyebrow": "Why you can rely on it",
         "trustTitle": "Open, free and in your language",
         "trust1Title": "Free, no ads",
         "trust1Body": "No subscription and no ads. Your progress stays on your device.",
@@ -537,10 +534,7 @@
         "trust2Body": "For Ramadan 2027, sehri and iftar for all 64 districts come from the official Islamic Foundation Bangladesh timetable. The moon sighting decides the first day.",
         "trust3Title": "Open source",
         "trust3Body": "All the code is public on GitHub. Anyone can read it, check it or contribute.",
-        "installEyebrow": "Install",
         "installTitle": "On any device",
-        "installSub": "Use it on the web today. App store versions are coming soon.",
-        "webTitle": "Web",
         "webBody": "Open it in your browser, then add it to your home screen. It opens like an app, in one tap.",
         "openInBrowser": "Open in browser",
         "androidTitle": "Android",
@@ -1635,9 +1629,6 @@
         },
         "guestImport": {
             "body": "What you kept on this phone before signing in: your amal list, reminders, and the amal, prayers, Quran and journal of today and of Ramadan days. Nothing already in your account is removed. You can also add it later under Account in Settings, but if you sign out before that, it is removed from this phone."
-        },
-        "onboarding": {
-            "welcomeNote": "You can change the language later in Settings"
         },
         "terms": {
             "accountBody": "The app needs a free account. The website and the district timetables are open without one. Keep your sign-in details safe and use an email address that is yours. You can delete the account from Settings at any time."

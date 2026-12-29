@@ -10,6 +10,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Ramadan Planner",
         "url": "https://ramadan.tahmid.space",
         "width": 1280,

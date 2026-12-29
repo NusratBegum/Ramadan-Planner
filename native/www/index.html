@@ -21,5 +21,19 @@
   <!-- The native shell shows this page when the site fails to load, so retry goes to the site, not this file. -->
   <button type="button" onclick="location.href='https://ramadan.tahmid.space/'">আবার চেষ্টা করুন / Retry</button>
 </main>
+<script>
+  // Only the Mac desktop app passes the site's address (src-tauri/src/lib.rs). Always try the site, because its saved
+  // pages open without internet too; say "No connection" when nothing has opened after a moment.
+  var site = location.hash.slice(1);
+  if (/^https?:/.test(site)) {
+    var main = document.querySelector("main");
+    var open = function () { location.replace(site); };
+    main.style.visibility = "hidden";
+    document.querySelector("button").onclick = open;
+    addEventListener("online", open);
+    setTimeout(function () { main.style.visibility = "visible"; }, navigator.onLine ? 8000 : 2000);
+    open();
+  }
+</script>
 </body>
 </html>
