@@ -1,6 +1,6 @@
 import { test, expect, visit, prepareContext, HYDRATION } from "./fixtures";
 
-// Bengali is the default; the NEXT_LOCALE cookie switches to English. The same element must render different
+// A visitor in Bangladesh gets Bengali; the NEXT_LOCALE cookie switches to English. The same element must render different
 // text in each locale (Bengali script for bn), with no hydration warnings either way.
 for (const path of ["/", "/today"]) {
   test(`locale cookie flips ${path} between bn and en`, async ({ browser, baseURL }) => {
@@ -35,10 +35,18 @@ test.describe("first visit, no locale cookie", () => {
 });
 
 test.describe("first visit abroad, no locale cookie", () => {
-  // The browser locale sets Accept-Language (an extra header cannot override it).
-  test.use({ appLocale: undefined, locale: "th-TH", extraHTTPHeaders: { "x-vercel-ip-country": "TH" } });
+  test.use({ appLocale: undefined, locale: "bn-BD", extraHTTPHeaders: { "x-vercel-ip-country": "GB" } });
 
-  test("a Thai browser in Thailand gets English", async ({ page }) => {
+  test("London gets English, even with a Bengali browser", async ({ page }) => {
+    await visit(page, "/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+});
+
+test.describe("first visit from an unknown country", () => {
+  test.use({ appLocale: undefined, extraHTTPHeaders: {} });
+
+  test("gets English", async ({ page }) => {
     await visit(page, "/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });

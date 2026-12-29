@@ -4,15 +4,6 @@ import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { Link } from "@/components/shared/link";
 import { buttonVariants } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   CheckIcon,
   CodeIcon,
   GlobeIcon,
@@ -27,7 +18,7 @@ import { MarketingShell, marketingSection, useStartHref } from "./marketing-shel
 import { heroLabel, heroLines, heroResult } from "@/components/prayer/prayer-hero";
 import { SehriIftarPair } from "@/components/prayer/sehri-iftar-pair";
 import { formatPrayerClock, formatRemaining } from "@/components/prayer/use-prayer-phase";
-import { LocationSheet, saveLocation } from "@/components/onboarding/location-sheet";
+import { LocationSheet } from "@/components/onboarding/location-sheet";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useDistrictLabel } from "@/components/layout/app-header";
 import { useLiveTimes } from "@/components/today/use-live-times";
@@ -38,8 +29,7 @@ import { useClockFormat } from "@/hooks/use-clock-format";
 import { useStoredLocation } from "@/hooks/use-stored-location";
 import { getPrayerPhase, todayISOInZone, type PhaseTimings } from "@/lib/prayer-phase";
 import { cn } from "@/lib/utils";
-import { DEFAULT_DISTRICT_ID, POPULAR_DISTRICT_IDS, districtById, districtName } from "@/lib/districts";
-import { locationFromDistrict } from "@/lib/user-location";
+import { DEFAULT_DISTRICT_ID, districtById, districtName } from "@/lib/districts";
 import { SUPPORT_CONFIG } from "@/config/support";
 
 type Icon = ComponentType<IconProps> | ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
@@ -133,39 +123,6 @@ function NextPrayerRow({ timings, timeZone, now }: { timings: PhaseTimings; time
         <p className="rp-small text-rp-accent">{formatRemaining(r.remainingMs, locale)}</p>
       </div>
     </div>
-  );
-}
-
-/** The place in the live card: the divisional towns switch it at once, the last item opens the full picker. */
-function PlaceMenu({ label, onOther }: { label: string; onOther: () => void }) {
-  const t = useTranslations("landing");
-  const locale = useLocale();
-  const stored = useStoredLocation();
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="-mx-2 inline-flex min-h-11 items-center gap-2 rounded-rp-input px-2 hover:text-rp-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus">
-        <span aria-hidden="true" className="size-2 rounded-rp-full bg-rp-accent" />
-        {label}
-        <ChevronDown size={20} aria-hidden="true" className="text-rp-accent" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-56">
-        <DropdownMenuRadioGroup
-          value={stored ? (stored.districtId ?? "") : DEFAULT_DISTRICT_ID}
-          onValueChange={(id) => saveLocation(locationFromDistrict(districtById(id)!))}
-        >
-          {POPULAR_DISTRICT_IDS.map((id) => (
-            <DropdownMenuRadioItem key={id} value={id} className="min-h-11 text-base">
-              {districtName(districtById(id)!, locale)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onOther} className="min-h-11 text-base">
-          <MapPin aria-hidden="true" />
-          {t("chooseDistrict")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 
@@ -287,7 +244,16 @@ export function LandingPage({
             {/* Today's real times. */}
             <section aria-labelledby="landing-today" data-testid="landing-sample" className="mt-4 flex flex-col gap-2">
               <h2 id="landing-today" className="rp-headline text-rp-ink">
-                <PlaceMenu label={t("todayIn", { place })} onOther={() => setSheetOpen(true)} />
+                {/* The place opens the location sheet: the device's position, or a search. */}
+                <button
+                  type="button"
+                  onClick={() => setSheetOpen(true)}
+                  className="-mx-2 inline-flex min-h-11 items-center gap-2 rounded-rp-input px-2 text-start hover:text-rp-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus"
+                >
+                  <MapPin size={20} aria-hidden="true" className="shrink-0 text-rp-accent" />
+                  {t("todayIn", { place })}
+                  <ChevronDown size={20} aria-hidden="true" className="shrink-0 text-rp-accent" />
+                </button>
               </h2>
               {timings && phaseTimings ? (
                 <>

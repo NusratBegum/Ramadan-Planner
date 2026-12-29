@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { districtById } from "./districts";
+import { officialTimes } from "./official-times";
 import {
   LOCATION_STORAGE_KEY,
   calcRequestParams,
@@ -12,7 +13,7 @@ import {
   gateDecision,
   isValidTimeZone,
   storedRequestLocation,
-  locationFromCoords,
+  detectPlace,
   locationFromDistrict,
   parseStoredLocation,
   readStoredLocation,
@@ -37,26 +38,30 @@ describe("building a location", () => {
     expect(defaultLocation(NOW)).toMatchObject({ kind: "default", districtId: "dhaka", lat: 23.81, lng: 90.41 });
   });
 
-  it("a device position is rounded to 2 decimals and named after the nearest district", () => {
+  it("a device position in Bangladesh becomes its district, so it gets the official times; the position is not kept", () => {
+    const dhaka = detectPlace(23.7461, 90.3742, "Asia/Dhaka")!;
+    expect(dhaka.place).toMatchObject({ kind: "district", districtId: "dhaka", lat: 23.81, lng: 90.41, tz: "Asia/Dhaka", country: "BD" });
+    expect(officialTimes(dhaka.place.lat, dhaka.place.lng, "20-02-2027", { country: "BD", method: 1, school: 1 })).not.toBeNull();
+    // The neighbours are offered too: the nearest town can be another district's.
+    expect(dhaka.near).toHaveLength(3);
+    expect(detectPlace(23.81, 90.41, "Mars/Olympus")!.place.districtId).toBe("dhaka");
+    // A phone in Chattogram whose clock is set to another country.
+    expect(detectPlace(22.3569, 91.7832, "Asia/Bangkok")!.place).toMatchObject({ districtId: "chattogram", tz: "Asia/Dhaka", country: "BD" });
+    // A phone still on Bangladesh's zone in London: neither place would be right.
+    expect(detectPlace(51.5, -0.12, "Asia/Dhaka")).toBeNull();
+  });
+
+  it("a device position abroad is rounded to 2 decimals and keeps the device's zone", () => {
     expect(coarse(23.810331)).toBe(23.81);
     expect(coarse(90.416)).toBe(90.42);
-    expect(locationFromCoords(23.810331, 90.412521, "Asia/Dhaka", NOW)).toMatchObject({
-      kind: "geo", districtId: "dhaka", lat: 23.81, lng: 90.41, tz: "Asia/Dhaka",
-    });
-    // Just over the border the device keeps its own zone and no district name is given.
+    // Just over the border the device keeps its own zone and no district is given.
     for (const [lat, lng] of [[23.83, 91.28], [26.73, 88.4]]) {
-      const across = locationFromCoords(lat, lng, "Asia/Kolkata", NOW);
-      expect(across.tz).toBe("Asia/Kolkata");
-      expect(across.districtId).toBeUndefined();
+      const across = detectPlace(lat, lng, "Asia/Kolkata")!;
+      expect(across.place).toMatchObject({ kind: "geo", tz: "Asia/Kolkata", country: "IN" });
+      expect(across.place.districtId).toBeUndefined();
+      expect(across.near).toEqual([]);
     }
-    // Far from any district town (beyond 25 km) a Bangladesh device keeps Asia/Dhaka, unnamed.
-    expect(locationFromCoords(21.9, 89.3, "Asia/Dhaka", NOW)).toMatchObject({ tz: "Asia/Dhaka" });
-    expect(locationFromCoords(21.9, 89.3, "Asia/Dhaka", NOW).districtId).toBeUndefined();
-    // An unknown device zone falls back to Bangladesh's.
-    expect(locationFromCoords(23.81, 90.41, "Mars/Olympus", NOW).tz).toBe("Asia/Dhaka");
-    const london = locationFromCoords(51.50735, -0.12776, "Europe/London", NOW);
-    expect(london).toMatchObject({ kind: "geo", lat: 51.51, lng: -0.13, tz: "Europe/London" });
-    expect(london.districtId).toBeUndefined();
+    expect(detectPlace(51.50735, -0.12776, "Europe/London")!.place).toMatchObject({ kind: "geo", lat: 51.51, lng: -0.13, tz: "Europe/London", country: "GB" });
   });
 });
 
