@@ -66,7 +66,7 @@ const FEATURE_GROUPS = [
   { key: "Times", Icon: CalendarClock, items: 4 },
   { key: "Worship", Icon: TasbihIcon, items: 4 },
   { key: "Reminders", Icon: BellIcon, items: 3 },
-  { key: "Privacy", Icon: Languages, items: 4 },
+  { key: "Privacy", Icon: Languages, items: 3 },
 ] as const;
 
 export function FeaturesPage({ serverYear }: { serverYear: number }) {
@@ -90,7 +90,7 @@ export function FeaturesPage({ serverYear }: { serverYear: number }) {
   );
 }
 
-/** /pricing: the app is free; one plan with everything, the optional ways to help, and three questions. */
+/** /pricing: the app is free; one plan with everything, the optional ways to help, and two questions. */
 export function PricingPage({ serverYear }: { serverYear: number }) {
   const t = useTranslations("landing");
   const tM = useTranslations("marketing");
@@ -111,7 +111,7 @@ export function PricingPage({ serverYear }: { serverYear: number }) {
           <Link href={startHref} className={cn(buttonVariants({ size: "lg" }), "self-start")}>
             {t("getStarted")}
           </Link>
-          <p className="rp-small text-rp-muted">{[t("tickFree"), t("tickNoAds"), t("tickNoSignup")].join(" · ")}</p>
+          <p className="rp-small text-rp-muted">{[t("tickFree"), t("tickNoAds")].join(" · ")}</p>
         </div>
         <div className="rp-web-only rp-reveal flex flex-col gap-3 rounded-[32px] bg-rp-gold-tint p-8 regular:p-10">
           <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-rp-input bg-rp-surface text-rp-gold-text">
@@ -131,7 +131,7 @@ export function PricingPage({ serverYear }: { serverYear: number }) {
             {tM("faqTitle")}
           </h2>
           <dl className="flex flex-col">
-            {([1, 2, 3] as const).map((n) => (
+            {([1, 2] as const).map((n) => (
               <div key={n} className="rp-reveal flex flex-col gap-1 border-t border-rp-rule py-5">
                 <dt className="rp-headline text-rp-ink">{tM(`faq${n}Q`)}</dt>
                 <dd className="rp-body text-rp-muted">{tM(`faq${n}A`)}</dd>
@@ -187,7 +187,7 @@ export function ContactPage({ serverYear }: { serverYear: number }) {
 
 /** "24 December 2026" / "২৪ ডিসেম্বর, ২০২৬" for a YYYY-MM-DD date. */
 const longDate = (iso: string, locale: string) =>
-  new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bn-BD", { dateStyle: "long", timeZone: "UTC" }).format(
+  new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bn-BD-u-nu-beng", { dateStyle: "long", timeZone: "UTC" }).format(
     new Date(`${iso}T00:00:00Z`),
   );
 

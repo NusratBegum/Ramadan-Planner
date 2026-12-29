@@ -219,7 +219,8 @@ describe("HomeOverview core", () => {
     expect(screen.getByTestId("hero-source")).not.toHaveTextContent("নমুনা");
     // The large title's subtitle carries the place, the date and the Hijri date (regular).
     expect(screen.getByRole("heading", { level: 1, name: "আজ" })).toBeInTheDocument();
-    expect(screen.getByTestId("today-subtitle")).toHaveTextContent(/২২ রমজান ১৪৪৮$/);
+    // 1 March 2027 is 16 Falgun 1433 in Bangladesh's calendar.
+    expect(screen.getByTestId("today-subtitle")).toHaveTextContent(/১৬ ফাল্গুন ১৪৩৩ · ২২ রমজান ১৪৪৮$/);
     expect(screen.getByTestId("pair-iftar")).toHaveTextContent("৬:০৫");
     expect(document.querySelectorAll("li[data-prayer]")).toHaveLength(5);
   });

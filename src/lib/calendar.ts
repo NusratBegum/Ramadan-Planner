@@ -161,11 +161,10 @@ async function fetchDateMap(
   const endMonth = Number.parseInt(formatInTimeZone(end, timezone, "MM"), 10);
 
   const months: Array<{ year: number; month: number }> = [];
-  if (startYear === endYear && startMonth === endMonth) {
-    months.push({ year: startYear, month: startMonth });
-  } else {
-    months.push({ year: startYear, month: startMonth });
-    months.push({ year: endYear, month: endMonth });
+  // Every month up to the last one: 45 days from late January also cover all of February.
+  for (let year = startYear, month = startMonth; year * 12 + month <= endYear * 12 + endMonth; ) {
+    months.push({ year, month });
+    if (++month > 12) [year, month] = [year + 1, 1];
   }
 
   const dateMap = new Map<string, Record<string, string>>();

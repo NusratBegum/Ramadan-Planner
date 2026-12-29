@@ -1,10 +1,17 @@
 import { useState, type ComponentType } from "react";
-import { useCalcSource } from "@/components/prayer/use-calc-source";
-import { ArrowRight, CalendarClock, ListChecks, MapPin } from "lucide-react";
+import { ArrowRight, CalendarClock, ChevronDown, ListChecks, MapPin } from "lucide-react";
 import { useLocale, useTranslations } from "@/i18n/use-intl";
-import { formatLocalizedNumber } from "@/lib/locale-number";
 import { Link } from "@/components/shared/link";
 import { buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   CheckIcon,
   CodeIcon,
@@ -20,7 +27,8 @@ import { MarketingShell, marketingSection, useStartHref } from "./marketing-shel
 import { heroLabel, heroLines, heroResult } from "@/components/prayer/prayer-hero";
 import { SehriIftarPair } from "@/components/prayer/sehri-iftar-pair";
 import { formatPrayerClock, formatRemaining } from "@/components/prayer/use-prayer-phase";
-import { LocationSheet } from "@/components/onboarding/location-sheet";
+import { LocationSheet, saveLocation } from "@/components/onboarding/location-sheet";
+import { useAuth } from "@/components/providers/auth-provider";
 import { useDistrictLabel } from "@/components/layout/app-header";
 import { useLiveTimes } from "@/components/today/use-live-times";
 import { MoonNotice } from "@/components/shared/moon-notice";
@@ -30,13 +38,14 @@ import { useClockFormat } from "@/hooks/use-clock-format";
 import { useStoredLocation } from "@/hooks/use-stored-location";
 import { getPrayerPhase, todayISOInZone, type PhaseTimings } from "@/lib/prayer-phase";
 import { cn } from "@/lib/utils";
-import { DEFAULT_DISTRICT_ID, districtById, districtName } from "@/lib/districts";
+import { DEFAULT_DISTRICT_ID, POPULAR_DISTRICT_IDS, districtById, districtName } from "@/lib/districts";
+import { locationFromDistrict } from "@/lib/user-location";
 import { SUPPORT_CONFIG } from "@/config/support";
 
 type Icon = ComponentType<IconProps> | ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 type T = ReturnType<typeof useTranslations<"landing">>;
 
-/** The tinted 44 icon tile used by steps, feature tags, trust and install cards. */
+/** The tinted 44 icon tile used by feature tags, trust and install cards. */
 export function IconTile({ Icon, className }: { Icon: Icon; className?: string }) {
   return (
     <span aria-hidden="true" className={cn("flex size-11 shrink-0 items-center justify-center rounded-rp-input bg-rp-accent-tint text-rp-icon", className)}>
@@ -81,32 +90,24 @@ export function ArchLines({ className }: { className?: string }) {
   );
 }
 
-/** A real app screenshot (390×844 CSS px, served at 2x) in a plain phone frame; bn has a dark capture, en does not. */
+/** A real app screenshot (390×844 CSS px, served at 2x) in a plain phone frame, matching the page's theme. */
 function Phone({ screen, alt, className }: { screen: string; alt: string; className?: string }) {
   const locale = useLocale() === "en" ? "en" : "bn";
   return (
     <div className={cn("rounded-[44px] border-[10px] border-[#17211F] bg-[#17211F] shadow-[0_24px_60px_-20px_rgba(16,48,43,0.45)]", className)}>
       <div className="overflow-hidden rounded-[34px]">
-        <img
-          src={`/home/phone-${locale}-light-${screen}.webp`}
-          alt={alt}
-          width={390}
-          height={844}
-          loading="lazy"
-          decoding="async"
-          className={cn("block h-auto w-full", locale === "bn" && "dark:hidden")}
-        />
-        {locale === "bn" ? (
+        {(["light", "dark"] as const).map((theme) => (
           <img
-            src={`/home/phone-bn-dark-${screen}.webp`}
+            key={theme}
+            src={`/home/phone-${locale}-${theme}-${screen}.webp`}
             alt={alt}
             width={390}
             height={844}
             loading="lazy"
             decoding="async"
-            className="hidden h-auto w-full dark:block"
+            className={cn("h-auto w-full", theme === "light" ? "block dark:hidden" : "hidden dark:block")}
           />
-        ) : null}
+        ))}
       </div>
     </div>
   );
@@ -135,6 +136,39 @@ function NextPrayerRow({ timings, timeZone, now }: { timings: PhaseTimings; time
   );
 }
 
+/** The place in the live card: the divisional towns switch it at once, the last item opens the full picker. */
+function PlaceMenu({ label, onOther }: { label: string; onOther: () => void }) {
+  const t = useTranslations("landing");
+  const locale = useLocale();
+  const stored = useStoredLocation();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="-mx-2 inline-flex min-h-11 items-center gap-2 rounded-rp-input px-2 hover:text-rp-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus">
+        <span aria-hidden="true" className="size-2 rounded-rp-full bg-rp-accent" />
+        {label}
+        <ChevronDown size={20} aria-hidden="true" className="text-rp-accent" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-56">
+        <DropdownMenuRadioGroup
+          value={stored ? (stored.districtId ?? "") : DEFAULT_DISTRICT_ID}
+          onValueChange={(id) => saveLocation(locationFromDistrict(districtById(id)!))}
+        >
+          {POPULAR_DISTRICT_IDS.map((id) => (
+            <DropdownMenuRadioItem key={id} value={id} className="min-h-11 text-base">
+              {districtName(districtById(id)!, locale)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onOther} className="min-h-11 text-base">
+          <MapPin aria-hidden="true" />
+          {t("chooseDistrict")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export const FEATURES = [
   { key: "Today", screen: "today", Icon: SalahTimeIcon },
   { key: "Amal", screen: "plan", Icon: ListChecks },
@@ -153,8 +187,10 @@ export function FeatureRow({ f, index, t }: { f: (typeof FEATURES)[number]; inde
           <span className="rp-headline text-rp-accent">{tag}</span>
         </p>
         <h3 className="rp-h2 text-rp-ink regular:rp-h1">{t(`f${f.key}Title`)}</h3>
-        <p className="rp-body text-rp-muted">{t(`f${f.key}Body`)}</p>
-        <Ticks items={[t(`f${f.key}1`), t(`f${f.key}2`), t(`f${f.key}3`)]} />
+        <div className="rp-body flex flex-col gap-1 text-rp-muted">
+          <p>{t(`f${f.key}1`)}</p>
+          <p>{t(`f${f.key}2`)}</p>
+        </div>
       </div>
       <div className="relative flex h-[440px] justify-center overflow-hidden rounded-[32px] bg-rp-accent-tint pt-12 regular:h-[560px] regular:pt-16">
         <ArchLines className="absolute inset-x-0 bottom-0 mx-auto h-[92%] text-rp-accent/40" />
@@ -165,8 +201,8 @@ export function FeatureRow({ f, index, t }: { f: (typeof FEATURES)[number]; inde
 }
 
 /**
- * The web homepage (Figma page 11, "Homepage v2", founder approved): hero with today's live times and the real
- * Today screen in a phone over the vector arch art, then how it works, five feature demos (real screenshots), a
+ * The web homepage (Figma page 11, "Homepage v2", founder approved): hero with today's live times and other
+ * real screens in a phone over the vector arch art, then five feature demos (real screenshots), a
  * 30-second screen recording, trust, install, support and the footer. Every time is live from /api/timings.
  */
 export { useFooterYear } from "./marketing-shell";
@@ -184,10 +220,12 @@ export function LandingPage({
   const tPrayer = useTranslations("prayer");
   const locale = useLocale();
   const lang = locale === "en" ? "en" : "bn";
+  const { user } = useAuth();
+  const tAuth = useTranslations("auth");
+  const tMarketing = useTranslations("marketing");
   const startHref = useStartHref();
   const [sheetOpen, setSheetOpen] = useState(false);
   const { home, phaseTimings, timeZone, now } = useLiveTimes(initialNow);
-  const calcSource = useCalcSource();
   const chosen = useDistrictLabel();
   const timings = home.timings;
   // The chosen district, else Dhaka (the times' fallback) in the UI language; a device position outside the
@@ -201,14 +239,9 @@ export function LandingPage({
   const hijriDate = timings ? hijriLabelOf(timings, locale, (v) => tHome("hijri", v)) : undefined;
   const hijri = hijriDate && timings?.moon && moonToday(timings.moon, todayISO).expected ? tMoon("expectedDate", { date: hijriDate }) : hijriDate;
   const fresh = !home.cached && timings?.source;
-  const source = tPrayer(fresh ? "source" : "sampleSource", {
-    source: fresh
-      ? (calcSource(timings.calc, timings.source, timings.official, timings.adjusted) ?? tHome(timings.source === "islamicapi" ? "sourceIslamicApi" : "sourceAladhan"))
-      : tHome("sourceUnverified"),
-  });
   const weekday = (() => {
     try {
-      return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { weekday: "long", timeZone }).format(now);
+      return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD-u-nu-beng" : "en-GB", { weekday: "long", timeZone }).format(now);
     } catch {
       return "";
     }
@@ -233,25 +266,28 @@ export function LandingPage({
             </h1>
             <p className="rp-body max-w-[640px] text-rp-muted regular:rp-greeting regular:font-normal">{t("heroSubtitle")}</p>
             <div className="mt-2 flex flex-col gap-3 medium:flex-row medium:gap-4">
-              <Link href={startHref} className={cn(buttonVariants({ size: "lg" }), "w-full medium:w-auto")} data-testid="landing-start">
-                {t("getStarted")}
-              </Link>
-              <button
-                type="button"
-                onClick={() => setSheetOpen(true)}
-                className={cn(buttonVariants({ variant: "soft", size: "lg" }), "w-full medium:w-auto")}
-              >
-                {t("chooseDistrict")}
-              </button>
+              {user ? (
+                <Link href={startHref} className={cn(buttonVariants({ size: "lg" }), "w-full medium:w-auto")}>
+                  {tMarketing("openApp")}
+                </Link>
+              ) : (
+                <>
+                  <Link href="/sign-up" className={cn(buttonVariants({ size: "lg" }), "w-full medium:w-auto")} data-testid="landing-sign-up">
+                    {tAuth("signup")}
+                  </Link>
+                  <Link href="/sign-in" className={cn(buttonVariants({ variant: "soft", size: "lg" }), "w-full medium:w-auto")} data-testid="landing-sign-in">
+                    {tAuth("login")}
+                  </Link>
+                </>
+              )}
             </div>
 
             <MoonNotice moon={timings?.moon} todayISO={todayISO} className="mt-4" />
 
             {/* Today's real times. */}
             <section aria-labelledby="landing-today" data-testid="landing-sample" className="mt-4 flex flex-col gap-2">
-              <h2 id="landing-today" className="rp-small flex items-center gap-2 text-rp-ink">
-                <span aria-hidden="true" className="size-2 rounded-rp-full bg-rp-accent" />
-                {t("todayIn", { place })}
+              <h2 id="landing-today" className="rp-headline text-rp-ink">
+                <PlaceMenu label={t("todayIn", { place })} onOther={() => setSheetOpen(true)} />
               </h2>
               {timings && phaseTimings ? (
                 <>
@@ -263,41 +299,19 @@ export function LandingPage({
                   <span className="rp-small">{home.status === "error" ? t("timesUnavailable") : t("timesLoading")}</span>
                 </div>
               )}
-              {/* Same height as the real content (pair 82 + gap 8 + next-prayer row 76) and a two-line source line on
-                  phones, so the times arriving do not push the page down (landing CLS was 0.16 in production). */}
-              <p className="rp-small min-h-[2lh] text-rp-muted medium:min-h-0" data-testid="landing-sample-source">
-                {source}
-              </p>
+              {/* Only when the times are saved ones not confirmed yet; the sources themselves are in the footer. */}
+              {timings && !fresh ? (
+                <p className="rp-small text-rp-muted" data-testid="landing-sample-source">
+                  {tPrayer("sampleSource", { source: tHome("sourceUnverified") })}
+                </p>
+              ) : null}
             </section>
-            <ul className="rp-small flex flex-wrap gap-x-5 gap-y-1 text-rp-muted">
-              {(["tickFree", "tickNoAds", "tickNoSignup"] as const).map((k) => (
-                <li key={k} className="flex items-center gap-1.5">
-                  <CheckIcon size={16} className="text-rp-accent" />
-                  {t(k)}
-                </li>
-              ))}
-            </ul>
           </div>
 
           <HeroShowcase alt={t("heroArtLabel")} className="mx-auto w-full max-w-[560px]" />
         </section>
 
-        {/* 02 How it works */}
-        <section id="how" aria-labelledby="how-title" className={section}>
-          <SectionHead id="how-title" eyebrow={t("howEyebrow")} title={t("howTitle")} sub={t("howSub")} />
-          <ol className="grid grid-cols-[minmax(0,1fr)] gap-4 regular:grid-cols-3 regular:gap-6">
-            {([GlobeIcon, MapPin, SalahTimeIcon] as const).map((Icon, i) => (
-              <li key={i} className="rp-reveal flex flex-col gap-3 rounded-rp-xl bg-rp-surface p-6 regular:p-8">
-                <IconTile Icon={Icon} className="size-14" />
-                <p className="rp-small font-medium text-rp-accent">{t("step", { n: formatLocalizedNumber(i + 1, locale) })}</p>
-                <h3 className="rp-h2 text-rp-ink">{t(`step${i + 1}Title` as "step1Title")}</h3>
-                <p className="rp-body text-rp-muted">{t(`step${i + 1}Body` as "step1Body")}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* 03 Feature demos */}
+        {/* 02 Feature demos */}
         <section id="features" aria-labelledby="features-title" className={section}>
           <SectionHead id="features-title" eyebrow={t("featEyebrow")} title={t("featTitle")} sub={t("featSub")} />
           <ul className="flex flex-col gap-16 regular:gap-24">
@@ -307,10 +321,10 @@ export function LandingPage({
           </ul>
         </section>
 
-        {/* 04 Demo video: a real screen recording, no sound, loaded only when played. */}
+        {/* 03 Demo video: a real screen recording, no sound, loaded only when played. */}
         <section aria-labelledby="video-title" className="bg-rp-surface">
           <div className={section}>
-            <SectionHead id="video-title" eyebrow={t("videoEyebrow")} title={t("videoTitle")} sub={t("videoSub")} />
+            <SectionHead id="video-title" eyebrow={t("videoEyebrow")} title={t("videoTitle")} />
             <div className="mx-auto max-w-[960px] overflow-hidden rounded-rp-xl border border-rp-rule bg-rp-page shadow-[0_24px_60px_-28px_rgba(16,48,43,0.4)]">
               <div aria-hidden="true" className="flex h-10 items-center gap-2 border-b border-rp-rule px-4">
                 <span className="size-3 rounded-rp-full bg-rp-rule" />
@@ -334,26 +348,19 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* 05 Trust */}
+        {/* 04 Trust */}
         <section aria-labelledby="trust-title" className={section}>
           <SectionHead id="trust-title" eyebrow={t("trustEyebrow")} title={t("trustTitle")} />
-          <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 medium:grid-cols-2 regular:grid-cols-4 regular:gap-6">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 medium:grid-cols-3 regular:gap-6">
             {(
               [
                 [HeartIcon, 1],
                 [SalahTimeIcon, 2],
                 [CodeIcon, 3],
-                [null, 4],
               ] as const
             ).map(([Icon, n]) => (
               <li key={n} className="rp-reveal flex flex-col gap-3 rounded-rp-xl bg-rp-surface p-6">
-                {Icon ? (
-                  <IconTile Icon={Icon} />
-                ) : (
-                  <span aria-hidden="true" lang="bn" className="rp-headline flex size-11 items-center justify-center rounded-rp-input bg-rp-accent-tint text-rp-icon">
-                    অ
-                  </span>
-                )}
+                <IconTile Icon={Icon} />
                 <h3 className="rp-headline text-rp-ink">{t(`trust${n}Title`)}</h3>
                 <p className="rp-body text-rp-muted">{t(`trust${n}Body`)}</p>
               </li>
@@ -361,7 +368,7 @@ export function LandingPage({
           </ul>
         </section>
 
-        {/* 06 Install: no store badges until the apps are listed. */}
+        {/* 05 Install: no store badges until the apps are listed. */}
         <section id="install" aria-labelledby="install-title" className="bg-rp-surface">
           <div className={section}>
             <SectionHead id="install-title" eyebrow={t("installEyebrow")} title={t("installTitle")} sub={t("installSub")} />
@@ -380,7 +387,7 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* 07 Support & contribute */}
+        {/* 06 Support & contribute */}
         <section id="support" aria-labelledby="support-title" className={cn("rp-web-only", section)}>
           <div className="relative flex flex-col gap-6 overflow-hidden rounded-[32px] bg-rp-live p-8 text-rp-on-live regular:flex-row regular:items-center regular:p-12">
             <ArchLines className="pointer-events-none absolute -right-16 bottom-0 hidden h-[110%] text-rp-on-live/50 regular:block" />

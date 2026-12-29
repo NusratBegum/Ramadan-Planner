@@ -8,6 +8,13 @@ import { LUCIDE_STROKE } from "@/components/layout/nav-items";
 import { markOnboardingDone, readStoredLocation, writeStoredLocation, type StoredLocation } from "@/lib/user-location";
 import { LocationPickerFields, useLocationPicker } from "./location-picker";
 
+/** Saves a picked place. The same place keeps the user's minute corrections; another starts from the published times. */
+export function saveLocation(loc: StoredLocation) {
+  const { lat, lng, adjust } = readStoredLocation() ?? {};
+  writeStoredLocation(adjust && lat === loc.lat && lng === loc.lng ? { ...loc, adjust } : loc);
+  markOnboardingDone();
+}
+
 /**
  * "Your location" as a sheet (v4): a bottom sheet with a grabber and Cancel / Done on compact and medium, a centred
  * 560 sheet with the title and a 44 Close on regular. Done saves the district on this device; every screen that
@@ -48,10 +55,7 @@ function LocationSheetBody({
   const t = useTranslations("onboarding");
   const tCommon = useTranslations("common");
   const save = (loc: StoredLocation) => {
-    // Done on the same place keeps the user's minute corrections; another place starts from the published times.
-    const { lat, lng, adjust } = readStoredLocation() ?? {};
-    writeStoredLocation(adjust && lat === loc.lat && lng === loc.lng ? { ...loc, adjust } : loc);
-    markOnboardingDone();
+    saveLocation(loc);
     onSaved?.(loc);
     onOpenChange(false);
   };

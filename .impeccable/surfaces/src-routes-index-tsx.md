@@ -9,7 +9,7 @@ related_targets: ["src/routes/welcome.tsx"]
 
 Scope: `/` on the web and the app's first-run welcome, the same flow at every breakpoint (compact 390, medium 834, regular 1440). Mode: Persuade (welcome); hands off to Today (Operate).
 Audience and job: Bengali Muslims in Bangladesh and the diaspora; in seconds they see today's real sehri, iftar and next prayer for Dhaka, then set language and location and land on Today.
-Proof: live AlAdhan times with the source line (Karachi, Hanafi Asr, IFB-calibrated tune). No claims, no sample badges.
+Proof: live AlAdhan times (Karachi, Hanafi Asr, IFB-calibrated tune); the sources are named in the footer. No claims, no sample badges.
 Constraints: Figtree (en), Anek Bangla (bn, Noto Sans Bengali at 15px and below), Amiri Quran; Apple HIG structure (8pt grid, 44px targets, tab bar 56, sidebar 264, content 1200, large title 34 to 17); WCAG AA + APCA; founder Islamic icons for motifs, lucide for UI.
 Bar: Muslim Pro, Deen and Quran.com craft level, plus Apple HIG fidelity.
 

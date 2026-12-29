@@ -58,12 +58,12 @@ export function reminderCopy(input: ReminderCopyInput): { title: string; place: 
 
   let title: string;
   if (before > 0) {
-    if (type === "sehri") title = bn ? `সেহরি শেষ হতে আর ${n} মিনিট — ${time}` : `Sehri ends in ${n} ${mins} — ${time}`;
-    else if (type === "iftar") title = bn ? `ইফতারের আর ${n} মিনিট — ${time}` : `Iftar in ${n} ${mins} — ${time}`;
-    else title = bn ? `${name} শুরু হতে আর ${n} মিনিট — ${time}` : `${name} in ${n} ${mins} — ${time}`;
-  } else if (type === "sehri") title = bn ? `সেহরির শেষ সময় — ${time}` : `Sehri ends at ${time}`;
-  else if (type === "iftar") title = bn ? `ইফতারের সময় — ${time}` : `It's time for iftar — ${time}`;
-  else title = `${name} — ${time}`;
+    if (type === "sehri") title = bn ? `সেহরি শেষ হতে আর ${n} মিনিট · ${time}` : `Sehri ends in ${n} ${mins} · ${time}`;
+    else if (type === "iftar") title = bn ? `ইফতারের আর ${n} মিনিট · ${time}` : `Iftar in ${n} ${mins} · ${time}`;
+    else title = bn ? `${name} শুরু হতে আর ${n} মিনিট · ${time}` : `${name} in ${n} ${mins} · ${time}`;
+  } else if (type === "sehri") title = bn ? `সেহরির শেষ সময় · ${time}` : `Sehri ends at ${time}`;
+  else if (type === "iftar") title = bn ? `ইফতারের সময় · ${time}` : `It's time for iftar · ${time}`;
+  else title = `${name} · ${time}`;
 
   const label = input.label?.trim();
   const place = label ? `${label} · ${input.locationLabel}` : input.locationLabel;

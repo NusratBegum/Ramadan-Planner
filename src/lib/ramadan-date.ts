@@ -1,8 +1,8 @@
 /**
  * Ramadan Date Intelligence Service
  *
- * Worked out here, without a request: the civil Hijri calendar (the one AlAdhan's MATHEMATICAL method uses; the two
- * agreed on all 243 days compared, 2026 to 2030), moved by the place's offset and by the founder's moon decision:
+ * Worked out here, without a request: the Umm al-Qura calendar, moved by the place's offset and by the founder's
+ * moon decision:
  * - Whether today is Ramadan, pre-Ramadan, or post-Ramadan
  * - The current Ramadan day (1-30) if during Ramadan
  * - Days until Ramadan starts (if pre-Ramadan)
@@ -115,7 +115,7 @@ export function ramadanStatusFor(
     };
 }
 
-/** The status on the civil calendar moved by `adjustment`, with `decisions` (already moved by the person's own part of it). */
+/** The status on the calendar moved by `adjustment`, with `decisions` (already moved by the person's own part of it). */
 export function localRamadanStatus(todayISO: string, adjustment: number, decisions: readonly MoonDecision[] = []): RamadanStatus {
     const { day, month, year } = hijriOn(todayISO, adjustment, decisions);
     const phase = month === 9 ? "ramadan" : month < 9 ? "pre-ramadan" : "post-ramadan";

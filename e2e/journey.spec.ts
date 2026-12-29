@@ -62,22 +62,22 @@ test("guest amal: suggested items, a tick and an own item survive a reload", asy
 test("landing hero: the chips switch the phone's screen, and the scene stays inside the page", async ({ page, appErrors }) => {
   await visit(page, "/");
   const phone = page.locator(".rp-hero-phone");
-  await expect(phone.locator("[data-active] img").first()).toHaveAttribute("src", /-today\.webp$/);
-  await page.getByRole("button", { name: "আমল", exact: true }).click();
   await expect(phone.locator("[data-active] img").first()).toHaveAttribute("src", /-plan\.webp$/);
-  await expect(page.getByRole("button", { name: "আমল", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "কুরআন", exact: true }).click();
+  await expect(phone.locator("[data-active] img").first()).toHaveAttribute("src", /-quran-1\.webp$/);
+  await expect(page.getByRole("button", { name: "কুরআন", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   expect(appErrors()).toEqual([]);
 });
 
-test("site nav: features, pricing and contact are reachable from the header (or the menu on a phone)", async ({ page, appErrors }) => {
-  await visit(page, "/");
+test("site nav: features, support and contact are reachable from the header (or the menu on a phone)", async ({ page, appErrors }) => {
   const phone = (page.viewportSize()?.width ?? 0) < 1000;
   for (const [name, path, h1] of [
     ["ফিচার", "/features", "রমজানের প্রতিটি দিনের জন্য"],
-    ["খরচ", "/pricing", "সবার জন্য বিনামূল্যে"],
+    ["সহযোগিতা", "/support", "সাপোর্ট ও অবদান"],
     ["যোগাযোগ", "/contact", "যোগাযোগ"],
   ] as const) {
+    await visit(page, "/");
     if (phone) await page.getByRole("button", { name: "মেনু" }).click();
     const nav = phone ? page.getByRole("dialog") : page.getByRole("banner");
     await nav.getByRole("link", { name, exact: true }).click();

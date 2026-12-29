@@ -13,6 +13,9 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock("@/actions/planner", () => actions);
 
+const push = vi.hoisted(() => ({ subscribeToPush: vi.fn(async () => "ok") }));
+vi.mock("@/lib/push-subscribe", () => push);
+
 import { usePrayerReminders } from "./use-prayer-reminders";
 
 afterEach(() => {
@@ -32,6 +35,7 @@ describe("usePrayerReminders (guest)", () => {
     // A quick second tap on "on" does not add a duplicate.
     act(() => bells.result.current.toggle("asr", true));
     expect(readGuestReminderRules()).toHaveLength(1);
+    expect(push.subscribeToPush).not.toHaveBeenCalled();
   });
 });
 
@@ -69,5 +73,18 @@ describe("usePrayerReminders (signed in)", () => {
     await waitFor(() => expect(actions.listReminderRulesAction).toHaveBeenCalled());
     await act(async () => result.current.toggle("isha", true));
     await waitFor(() => expect(result.current.reminders.isha).toBe(false));
+  });
+
+  it("subscribes this browser to push when a bell is turned on, not when it is turned off", async () => {
+    auth.value = { user: { id: "u1" }, loading: false, isGuest: false };
+    const rule = { id: "r1", type: "fajr", label: "", offsetMinutes: -15, channels: ["push"], enabled: true };
+    actions.createReminderRuleAction.mockResolvedValue({ ok: true, data: rule });
+    actions.updateReminderRuleAction.mockResolvedValue({ ok: true, data: rule });
+    const { result } = renderHook(() => usePrayerReminders());
+    await waitFor(() => expect(actions.listReminderRulesAction).toHaveBeenCalled());
+    await act(async () => result.current.toggle("fajr", true));
+    expect(push.subscribeToPush).toHaveBeenCalledTimes(1);
+    await act(async () => result.current.toggle("fajr", false));
+    expect(push.subscribeToPush).toHaveBeenCalledTimes(1);
   });
 });

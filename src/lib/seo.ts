@@ -43,7 +43,7 @@ type PageHeadOptions = {
 export function pageHead({ matches, title, fullTitle: exactTitle, description, canonicalPath, image, scripts }: PageHeadOptions) {
   const root = rootData(matches);
   const appName = msg(root, "common", "appName", "Ramadan Planner");
-  const fullTitle = exactTitle ?? (title ? `${title} — ${appName}` : msg(root, "common", "metaTitle", appName));
+  const fullTitle = exactTitle ?? (title ? `${title} · ${appName}` : msg(root, "common", "metaTitle", appName));
   const desc = description ?? msg(root, "common", "metaDescription");
   const ogDesc = description ?? msg(root, "common", "metaOgDescription", desc);
   const siteUrl = root?.siteUrl ?? "";
