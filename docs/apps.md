@@ -48,7 +48,8 @@ Google sign-in and offline caching work as on the website, and Chrome's reminder
 6. **Asset links** (once, after the first upload): copy the SHA-256 fingerprint of the *app signing key*
    (Play Console → Test and release → App integrity), plus your upload key's (`keytool -list -v -keystore
    ~/ramadan-upload.jks`), into the Vercel variable `ANDROID_CERT_SHA256`, comma separated, and redeploy.
-   `/.well-known/assetlinks.json` then lists them. Without it Chrome shows its address bar inside the app.
+   `/.well-known/assetlinks.json` then lists them; the upload key is always listed. Without the app signing key, copies
+   installed from Google Play show Chrome's address bar.
 
 ### iOS (macOS only)
 

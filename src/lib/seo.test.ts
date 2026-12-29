@@ -22,7 +22,7 @@ const get = (h: { meta: Record<string, string>[] }, key: string, val: string) =>
 describe("pageHead", () => {
   it("builds a unique title, canonical from SITE_URL, og:* and a static og:image", () => {
     const h = pageHead({ matches: matches("bn"), title: "Quran", canonicalPath: "/quran" });
-    expect(h.meta[0]).toEqual({ title: "Quran — Ramadan Planner" });
+    expect(h.meta[0]).toEqual({ title: "Quran · Ramadan Planner" });
     expect(h.links).toEqual([
       { rel: "canonical", href: "https://x.test/quran" },
       { rel: "alternate", hrefLang: "bn", href: "https://x.test/quran" },
@@ -81,13 +81,13 @@ describe("navHead", () => {
   it("gives each signed-in page a distinct title and no canonical", () => {
     const t = navHead("today")({ matches: matches() }).meta[0];
     const q = navHead("quran")({ matches: matches() }).meta[0];
-    expect(t).toEqual({ title: "Today — Ramadan Planner" });
+    expect(t).toEqual({ title: "Today · Ramadan Planner" });
     expect(q).not.toEqual(t);
     expect(navHead("today")({ matches: matches() }).links).toEqual([]);
   });
 
   it("survives missing root data", () => {
-    expect(navHead("today")({ matches: [] }).meta[0]).toEqual({ title: "today — Ramadan Planner" });
+    expect(navHead("today")({ matches: [] }).meta[0]).toEqual({ title: "today · Ramadan Planner" });
     expect(msg(rootData([]), "nav", "x", "fb")).toBe("fb");
   });
 });

@@ -113,3 +113,48 @@ test("the text size setting changes the text, and 150% fits a 320 px phone", asy
     expect(await overflow(page), path).toBeLessThanOrEqual(0);
   }
 });
+
+test.describe("below the phone's clock", () => {
+  const CLOCK = 59;
+  test.use({ viewport: { width: 390, height: 844 } });
+  const withClock = async (page: Page) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: CLOCK, bottom: 34 } });
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).paddingTop)).toBe(`${CLOCK}px`);
+  };
+
+  test("an open menu keeps the page there", async ({ page }) => {
+    await visit(page, "/");
+    await withClock(page);
+    await page.getByRole("button", { name: "মেনু" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.locator("body")).toHaveAttribute("data-scroll-locked", /./);
+    expect(await page.evaluate(() => getComputedStyle(document.body).paddingTop)).toBe(`${CLOCK}px`);
+  });
+
+  test("the site header stops there when the page scrolls", async ({ page }) => {
+    await visit(page, "/terms");
+    await withClock(page);
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect.poll(() => page.getByRole("banner").evaluate((e) => e.getBoundingClientRect().top)).toBe(CLOCK);
+  });
+
+  test("the welcome page fits the screen", async ({ page }) => {
+    await visit(page, "/welcome");
+    await withClock(page);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  });
+});
+
+test("the example question fits its field on a phone, and browsers are told not to translate", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await visit(page, "/ask");
+  await expect(page.locator('meta[name="google"]')).toHaveAttribute("content", "notranslate");
+  const spare = await page.locator("main input").first().evaluate((e: HTMLInputElement) => {
+    const s = getComputedStyle(e);
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.font = s.font;
+    return e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - ctx.measureText(e.placeholder).width;
+  });
+  expect(spare).toBeGreaterThanOrEqual(0);
+});

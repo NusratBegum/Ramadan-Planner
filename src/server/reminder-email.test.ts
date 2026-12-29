@@ -40,11 +40,11 @@ afterEach(() => {
 
 describe("reminder copy", () => {
   it("bn: Bengali digits and day-part word, time of the event (not of the reminder)", () => {
-    expect(reminderCopy({ ...SEHRI, locale: "bn" }).title).toBe("সেহরি শেষ হতে আর ১৫ মিনিট — ভোর ৪:৪৮");
+    expect(reminderCopy({ ...SEHRI, locale: "bn" }).title).toBe("সেহরি শেষ হতে আর ১৫ মিনিট · ভোর ৪:৪৮");
   });
 
   it("en: 12-hour time with AM/PM", () => {
-    expect(reminderCopy({ ...SEHRI, locale: "en", locationLabel: "Dhaka" }).title).toBe("Sehri ends in 15 minutes — 4:48 AM");
+    expect(reminderCopy({ ...SEHRI, locale: "en", locationLabel: "Dhaka" }).title).toBe("Sehri ends in 15 minutes · 4:48 AM");
   });
 
   it("prayers at the time itself, and a custom label in the place line", () => {
@@ -57,13 +57,13 @@ describe("reminder copy", () => {
       locale: "en",
       locationLabel: "Dhaka",
     });
-    expect(copy.title).toBe("Asr — 3:40 PM");
+    expect(copy.title).toBe("Asr · 3:40 PM");
     expect(copy.place).toBe("Office · Dhaka");
   });
 
   it("push payload uses the same localized title instead of the old 'Ramadan Planner'", () => {
     expect(pushPayload({ ...SEHRI, locale: "bn" })).toEqual({
-      title: "সেহরি শেষ হতে আর ১৫ মিনিট — ভোর ৪:৪৮",
+      title: "সেহরি শেষ হতে আর ১৫ মিনিট · ভোর ৪:৪৮",
       body: "ঢাকা, বাংলাদেশ। ধীরে খান, পানি পান করতে ভুলবেন না।",
     });
   });
@@ -72,7 +72,7 @@ describe("reminder copy", () => {
 describe("composeReminderEmail", () => {
   it("bn: subject, HTML and text parts with the app link and a signed unsubscribe link + headers", () => {
     const email = composeReminderEmail({ ...SEHRI, locale: "bn", userId: USER, ruleId: RULE });
-    expect(email.subject).toBe("সেহরি শেষ হতে আর ১৫ মিনিট — ভোর ৪:৪৮");
+    expect(email.subject).toBe("সেহরি শেষ হতে আর ১৫ মিনিট · ভোর ৪:৪৮");
     expect(email.html).toContain('lang="bn"');
     expect(email.html).toContain("https://ramadan.tahmid.space/today");
     expect(email.text).toContain("ঢাকা, বাংলাদেশ");
@@ -92,7 +92,7 @@ describe("composeReminderEmail", () => {
       userId: USER,
       ruleId: RULE,
     });
-    expect(email.subject).toBe("Sehri ends in 15 minutes — 4:48 AM");
+    expect(email.subject).toBe("Sehri ends in 15 minutes · 4:48 AM");
     expect(email.html).toContain("Stop emails for this reminder");
     expect(email.html).not.toContain("<script>");
     expect(email.html).toContain("&lt;script&gt;");

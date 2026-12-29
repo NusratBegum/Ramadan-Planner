@@ -13,7 +13,7 @@ export function AnnouncementsPage({ items, onRetry }: { items: AnnouncementDTO[]
   const t = useTranslations("announcements");
   const tCommon = useTranslations("common");
   const locale = useLocale();
-  const date = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bn-BD", { dateStyle: "long", timeZone: "Asia/Dhaka" });
+  const date = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bn-BD-u-nu-beng", { dateStyle: "long", timeZone: "Asia/Dhaka" });
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <h1 className="rp-large-title text-rp-ink">{t("title")}</h1>

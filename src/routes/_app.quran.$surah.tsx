@@ -40,10 +40,10 @@ export const Route = createFileRoute("/_app/quran/$surah")({
     const num = (v: number) => formatLocalizedNumber(v, en ? "en" : "bn");
     const h = pageHead({
       matches,
-      fullTitle: en ? `${surah.nameEnglish} — Surah ${surah.surahNo}` : `${surah.nameBengali} — সূরা ${num(surah.surahNo)}`,
+      fullTitle: en ? `${surah.nameEnglish} · Surah ${surah.surahNo}` : `${surah.nameBengali} · সূরা ${num(surah.surahNo)}`,
       description: en
-        ? `${surah.nameEnglish} (${surah.nameBengali}) — ${surah.totalAyah} ayahs`
-        : `${surah.nameBengali} (${surah.nameEnglish}) — ${num(surah.totalAyah)} আয়াত`,
+        ? `${surah.nameEnglish} (${surah.nameBengali}) · ${surah.totalAyah} ayahs`
+        : `${surah.nameBengali} (${surah.nameEnglish}) · ${num(surah.totalAyah)} আয়াত`,
       canonicalPath: `/quran/${surahNumber}`,
     });
     // Overrides the `_app` noindex (the old page did the same): surah pages are public and in the sitemap.

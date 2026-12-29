@@ -176,19 +176,19 @@ function HeroArt() {
 }
 
 const SCREENS = [
-  { screen: "today", label: "todayShort" },
-  { screen: "timetable", label: "timetableShort" },
   { screen: "plan", label: "planShort" },
   { screen: "quran-1", label: "quranShort" },
+  { screen: "timetable", label: "timetableShort" },
 ] as const;
 const ROTATE_MS = 4500;
 
 const subscribeNoop = () => () => {};
 
 /**
- * The hero: the animated arch scene behind a phone that walks through four real screens. The screens rotate on
- * their own and the four chips pick one; hovering, focusing or picking pauses the rotation. The scene's layers
- * follow a mouse (not touch). Under reduced motion nothing moves or rotates; the chips still work.
+ * The hero: the animated arch scene behind a phone that walks through three real screens (the live card beside it
+ * already shows Today). The screens rotate on their own and the chips pick one; hovering, focusing or picking pauses
+ * the rotation. The scene's layers follow a mouse (not touch). Under reduced motion nothing moves or rotates; the
+ * chips still work.
  */
 export function HeroShowcase({ alt, className }: { alt: string; className?: string }) {
   const tNav = useTranslations("nav");
@@ -257,12 +257,10 @@ export function HeroShowcase({ alt, className }: { alt: string; className?: stri
                       height={844}
                       loading={i === 0 ? "eager" : "lazy"}
                       decoding="async"
-                      className={cn("block size-full", locale === "bn" && "dark:hidden")}
+                      className="block size-full dark:hidden"
                     />
-                    {/* The app theme is a class, not the OS setting: bn has dark captures, en does not. */}
-                    {locale === "bn" ? (
-                      <img src={`/home/phone-bn-dark-${s.screen}.webp`} alt="" width={390} height={844} loading="lazy" decoding="async" className="hidden size-full dark:block" />
-                    ) : null}
+                    {/* The app theme is a class, not the OS setting. */}
+                    <img src={`/home/phone-${locale}-dark-${s.screen}.webp`} alt="" width={390} height={844} loading="lazy" decoding="async" className="hidden size-full dark:block" />
                   </div>
                 ) : null,
               )}

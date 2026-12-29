@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
-import { requestNotificationPermission } from "@/components/reminders/use-guest-local-reminders";
+import { PERMISSION_EVENT, requestNotificationPermission } from "@/components/reminders/use-guest-local-reminders";
+import { subscribeToPush } from "@/lib/push-subscribe";
 import { useGuestReminderRules } from "@/lib/guest-reminders";
 import {
   createReminderRuleAction,
@@ -88,7 +89,9 @@ export function usePrayerReminders() {
   const toggle = useCallback(
     (prayer: FivePrayer, enabled: boolean) => {
       // The bell is a promise to notify: ask while the tap allows it. ReminderNote says what is still missing.
-      if (enabled) void requestNotificationPermission().catch(() => {});
+      // Signed in, the reminder is a server push: permission alone brings nothing, this browser has to be subscribed.
+      if (enabled && isGuest) void requestNotificationPermission().catch(() => {});
+      else if (enabled) void subscribeToPush().then(() => window.dispatchEvent(new Event(PERMISSION_EVENT)));
       if (isGuest) {
         // Computed from the store's latest value, so quick repeated taps never act on a stale list.
         updateGuestRules((prev) => {

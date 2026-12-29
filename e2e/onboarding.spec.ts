@@ -87,7 +87,7 @@ test.describe("first run", () => {
     await page.getByRole("button", { name: "Continue in English" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Choose your location");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("button", { name: "Not now — show Dhaka times" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Not now, show Dhaka times" })).toBeVisible();
     expect(appErrors()).toEqual([]);
   });
 
@@ -175,9 +175,12 @@ test.describe("first run", () => {
     });
   });
 
-  test("landing 'start free' leads a first-time guest to onboarding", async ({ page }) => {
+  test("landing hero offers an account; 'open in browser' leads a first-time guest to onboarding", async ({ page }) => {
     await visit(page, "/");
-    const start = page.getByTestId("landing-start");
+    await expect(page.getByTestId("landing-sign-up")).toHaveAttribute("href", "/sign-up");
+    await expect(page.getByTestId("landing-sign-up")).toHaveText("অ্যাকাউন্ট খুলুন");
+    await expect(page.getByTestId("landing-sign-in")).toHaveAttribute("href", "/sign-in");
+    const start = page.getByRole("link", { name: "ব্রাউজারে খুলুন" });
     await expect(start).toHaveAttribute("href", "/welcome");
     await start.click();
     await expect(page).toHaveURL(/\/welcome$/);
@@ -251,13 +254,13 @@ test("Today's location button opens the location sheet; Done saves the district 
   await expect(place(page)).toHaveText("সিলেট");
 });
 
-test("a returning guest goes straight to /today, and the landing CTA points there", async ({ page }) => {
+test("a returning guest goes straight to /today, and the landing's app link points there", async ({ page }) => {
   await mockApis(page);
   await visit(page, "/today");
   await expect(page).toHaveURL(/\/today$/);
   await expect(hero(page)).toBeVisible();
   await visit(page, "/");
-  await expect(page.getByTestId("landing-start")).toHaveAttribute("href", "/today");
+  await expect(page.getByRole("link", { name: "ব্রাউজারে খুলুন" })).toHaveAttribute("href", "/today");
 });
 
 test.describe("signed in, no stored location", () => {
@@ -305,7 +308,7 @@ test("the timetable uses the district chosen at onboarding, without a location p
 test.describe("landing for a first-time visitor", () => {
   test.use({ onboarded: false });
 
-test("landing shows today's live times for Dhaka with a source line, never sample times (#32)", async ({ page }) => {
+test("landing shows today's live times for Dhaka, never sample times (#32)", async ({ page }) => {
   await mockApis(page);
   await visit(page, "/");
   const today = page.getByTestId("landing-sample");
@@ -317,12 +320,29 @@ test("landing shows today's live times for Dhaka with a source line, never sampl
   await expect(today).toContainText("বিকাল ৪:১৮");
   await expect(today).toContainText("সন্ধ্যা ৫:৫৮");
   await expect(page.locator("main")).not.toContainText("নমুনা");
-  await expect(page.locator("main")).toContainText("উৎস: AlAdhan · করাচি · হানাফি আসর");
+  // The sources are in the footer only.
+  await expect(page.locator("main")).not.toContainText("উৎস:");
+  await expect(page.getByRole("contentinfo")).toContainText("AlAdhan");
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "সময়সূচি" })).toHaveAttribute("href", "/timetable");
   await expect(page.locator('footer a[href="/support"]')).toBeVisible();
   // The homepage v2 sections (Figma page 11) render on the server.
-  for (const name of ["তিন ধাপে আপনার রমজান শুরু", "রমজানের জন্য যা যা দরকার", "যেকোনো ডিভাইসে", "সাপোর্ট ও অবদান"]) {
+  for (const name of ["রমজানের জন্য যা যা দরকার", "যেকোনো ডিভাইসে", "সাপোর্ট ও অবদান"]) {
     await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
   }
+});
+
+test("the place in the landing's live card switches without leaving the page", async ({ page }) => {
+  const timingUrls = await mockApis(page);
+  await visit(page, "/");
+  const today = page.getByTestId("landing-sample");
+  await today.getByRole("button", { name: "আজ · ঢাকা" }).click();
+  await page.getByRole("menuitemradio", { name: "সিলেট" }).click();
+  await expect(today).toContainText("আজ · সিলেট");
+  await expect.poll(() => timingUrls.some((u) => /lat=24\.90&lng=91\.87/.test(u))).toBe(true);
+  await expect(page).toHaveURL(/\/$/);
+  // Every other place is in the full picker.
+  await today.getByRole("button", { name: "আজ · সিলেট" }).click();
+  await page.getByRole("menuitem", { name: "অবস্থান বেছে নিন" }).click();
+  await expect(page.getByRole("dialog").getByRole("combobox", { name: /জেলা/ })).toBeVisible();
 });
 });

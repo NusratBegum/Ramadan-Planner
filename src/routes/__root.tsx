@@ -56,6 +56,8 @@ export const Route = createRootRoute({
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        // Chrome's "Translate page?" covered the top of Bengali pages, and it would machine-translate ayahs and duas.
+        { name: "google", content: "notranslate" },
         { title },
         { name: "description", content: common?.metaDescription ?? "" },
         { property: "og:title", content: title },
