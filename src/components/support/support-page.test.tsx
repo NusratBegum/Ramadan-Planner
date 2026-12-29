@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ComponentProps } from "react";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import { SupportPage } from "./support-page";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
+vi.mock("@/components/shared/link", () => ({ Link: (p: ComponentProps<"a">) => <a {...p} /> }));
 
 afterEach(() => {
   cleanup();
@@ -30,23 +32,41 @@ describe("SupportPage, nothing configured", () => {
     expect(screen.queryByTestId("card-button")).toBeNull();
     expect(screen.queryByTestId("cost-ledger")).toBeNull();
     expect(screen.queryByText("শিগগিরই প্রকাশ করা হবে")).toBeNull();
-    expect(screen.getByTestId("giving-later")).toHaveTextContent("অর্থ দিয়ে অবদান রাখার ব্যবস্থা চালু হলে এখানে দেখাবে।");
   });
 
-  it("shows the intro, the repo and translation links, share, and hides the mosque row without an email", () => {
-    setup({ contactEmail: null });
+  it("shows the intro and says helping is never needed to use the app", () => {
+    setup();
     expect(screen.getByRole("heading", { name: "সবার জন্য বিনামূল্যে থাকুক" })).toBeInTheDocument();
     expect(screen.getByText(/সব ফিচার সবার জন্য বিনামূল্যে/)).toBeInTheDocument();
-    const repo = screen.getByTestId("repo-link");
-    expect(repo).toHaveAttribute("href", "https://github.com/tahmidbintaslim/Ramadan-Planner");
-    expect(repo).toHaveAttribute("rel", "noopener noreferrer");
-    expect(repo).toHaveAttribute("target", "_blank");
-    expect(screen.getByTestId("translate-link")).toHaveAttribute(
-      "href",
-      "https://github.com/tahmidbintaslim/Ramadan-Planner/issues",
-    );
+    expect(screen.getByTestId("support-intro")).toHaveTextContent("অ্যাপ ব্যবহার করতে এর কোনোটিই লাগে না");
+  });
+
+  it.each([
+    ["star", ""],
+    ["code", "#contributing"],
+    ["translate", "/issues/new?title=%5BTranslation%5D%3A%20"],
+    ["docs", "/tree/main/docs"],
+    ["bug", "/issues/new?template=bug_report.yml"],
+  ])("links %s to the real repository in a new tab", (key, path) => {
+    setup();
+    const link = within(screen.getByTestId("github-card")).getByTestId(`${key}-link`);
+    expect(link).toHaveAttribute("href", `https://github.com/tahmidbintaslim/Ramadan-Planner${path}`);
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
+  it("offers ways to help without GitHub: checking times, feedback by email, sharing", () => {
+    setup({ contactEmail: "hello@example.org" });
+    const card = within(screen.getByTestId("contribute-card"));
+    expect(card.getByTestId("times-link")).toHaveAttribute("href", "/timetable");
+    expect(card.getByTestId("feedback-link").getAttribute("href")).toMatch(/^mailto:hello@example\.org\?subject=/);
+    expect(card.getByTestId("share-button")).toBeInTheDocument();
+  });
+
+  it("hides the rows that need an email when none is set", () => {
+    setup({ contactEmail: null });
+    for (const id of ["times-link", "feedback-link", "mosque-link"]) expect(screen.queryByTestId(id)).toBeNull();
     expect(screen.getByTestId("share-button")).toBeInTheDocument();
-    expect(screen.queryByTestId("mosque-link")).toBeNull();
   });
 });
 
@@ -105,7 +125,7 @@ describe("SupportPage, configured", () => {
   it("treats a malformed number as not configured", () => {
     setup({ bkashNumber: "12345", nagadNumber: null });
     expect(screen.queryByTestId("wallet-button")).toBeNull();
-    expect(screen.getByTestId("giving-later")).toBeInTheDocument();
+    expect(screen.queryByTestId("give-card")).toBeNull();
   });
 
   it("links the card donation page and the receipts page from config", () => {
