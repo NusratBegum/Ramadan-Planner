@@ -54,6 +54,8 @@ values (see `.github/workflows`). Never commit real keys.
 
 ## Open items, in order
 
+The founder's steps for the February launch, with dates and checks, are in [launch-steps.md](launch-steps.md).
+
 1. **Store privacy forms**: `/privacy` discloses Sentry and Microsoft Clarity, and Clarity waits for the cookie banner.
    Enter the matching Data safety and App Privacy answers from `docs/store-listing.md`, including the Sentry lines.
 2. **Clerk**: test a real sign-up, sign-in and account deletion on the live site. `CLERK_SECRET_KEY` is one value shared
