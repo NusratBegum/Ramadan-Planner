@@ -73,7 +73,6 @@ model UserProfile {
   dailyLogs         DailyLog[]
   planTasks         PlanTask[]
   prayerGoals       PrayerGoal[]
-  pushDeliveryLogs  PushDeliveryLog[]
   pushSubscriptions PushSubscription[]
   reminderRules     ReminderRule[]
 
@@ -194,7 +193,7 @@ model PushDeliveryLog {
   sentAt         DateTime         @default(now()) @map("sent_at") @db.Timestamptz(6)
   rule           ReminderRule     @relation(fields: [ruleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   subscription   PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  user           UserProfile      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user           users            @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([subscriptionId, ruleId, scheduledFor])
   @@index([userId, scheduledFor], map: "idx_push_delivery_logs_user_schedule")
@@ -715,6 +714,7 @@ model users {
   one_time_tokens             one_time_tokens[]
   sessions                    sessions[]
   adminUser                   AdminUser?
+  pushDeliveryLogs            PushDeliveryLog[]
 
   @@index([instance_id])
   @@index([is_anonymous])
