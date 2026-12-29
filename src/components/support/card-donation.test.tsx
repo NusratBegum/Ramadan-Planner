@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ComponentProps } from "react";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import { MONTHLY_SESSION_KEY, rememberMonthlySession } from "./card-donation";
 import { SupportPage, type DonationResult } from "./support-page";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/shared/link", () => ({ Link: (p: ComponentProps<"a">) => <a {...p} /> }));
 
 const assign = vi.fn();
 const realLocation = window.location;
@@ -62,12 +64,18 @@ describe("card donations off (the shipped default)", () => {
     expect(screen.queryByTestId("card-donation")).toBeNull();
     expect(screen.queryByTestId("transparency-card")).toBeNull();
     expect(screen.queryByTestId("give-card")).toBeNull();
-    expect(screen.getByTestId("giving-later")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
 describe("card donations on", () => {
+  it("shows no empty bKash/Nagad form when only the card is set up, and keeps the tax note", () => {
+    setup();
+    expect(screen.getByTestId("card-donation")).toBeInTheDocument();
+    expect(screen.queryByTestId("give-card")).toBeNull();
+    expect(screen.getByTestId("support-note")).toHaveTextContent("কর-রেয়াতযোগ্য নয়");
+  });
+
   it("replaces the disabled card button with the Stripe form and keeps the bKash/Nagad flow", () => {
     setup({ config: { bkashNumber: "01711111111" } });
     expect(screen.queryByTestId("card-button")).toBeNull();

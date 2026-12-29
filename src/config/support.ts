@@ -3,7 +3,7 @@
 // The FOUNDER fills this file in. Nothing here is a secret: personal bKash/Nagad numbers are meant to be shown to
 // donors. bKash/Nagad are never processed in the app: the page only shows a number to copy. Card donations go
 // through Stripe Checkout (hosted by Stripe; no card data touches the app) and only when `stripeEnabled` is on.
-// Leave a value `null` and the matching control stays disabled or hidden ("শীঘ্রই চালু হবে").
+// Leave a value `null` and the matching control stays hidden.
 
 export type CostKey = "server" | "push" | "translation";
 
