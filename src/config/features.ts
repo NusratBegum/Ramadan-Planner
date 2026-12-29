@@ -20,6 +20,8 @@ export const FEATURES = {
    * duas needs a scholar's approval first (docs/quran-duas.md).
    */
   quranDuas: false,
+  /** Bengali meanings from QuranEnc.com for the 44 ayahs damaged in our edition. A scholar checks them first (docs/ayah-meanings.md). */
+  ayahMeanings: false,
   /** The niyyah wording has no source and waits for a scholar (its own reference line says so). */
   niyyah: false,
   tasbih: true,
