@@ -28,6 +28,7 @@ export default defineConfig(({ mode }) => {
   // A compile-time constant, so the texts waiting for a scholar's approval are not even in the browser files (_app.duas.tsx, _app.hadith.index.tsx).
   const define: Record<string, string> = {
     "import.meta.env.QURAN_DUAS": JSON.stringify(FEATURES.quranDuas),
+    "import.meta.env.DAILY_DUAS": JSON.stringify(FEATURES.dailyDuas),
     "import.meta.env.HADITH": JSON.stringify(FEATURES.hadith),
   };
   for (const [target, legacy] of Object.entries(PUBLIC_FALLBACKS)) {
