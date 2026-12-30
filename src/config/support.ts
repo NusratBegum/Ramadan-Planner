@@ -17,7 +17,7 @@ export interface SupportConfig {
    * off by default, and off in production until the founder flips it after the go-live checklist.
    */
   stripeEnabled: boolean;
-  /** External card donation page (e.g. an Open Collective URL), used only while `stripeEnabled` is off. */
+  /** Outside page to donate or sponsor on (GitHub Sponsors or Open Collective), used only while `stripeEnabled` is off. */
   cardUrl: string | null;
   /** Public page listing every transaction. The "receipt" row is hidden while this is `null`. */
   ledgerUrl: string | null;
