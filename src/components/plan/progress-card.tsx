@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { GirihPattern } from "@/components/design/girih-pattern";
 import { formatLocalizedNumber } from "@/lib/locale-number";
@@ -32,6 +33,13 @@ export function ProgressCard({
   const locale = useLocale();
   const n = (v: number) => formatLocalizedNumber(v, locale);
   const fraction = total > 0 ? Math.min(1, done / total) : 0;
+  // One ring of light when the last amal is ticked, not on every visit to a finished day.
+  const [seen, setSeen] = useState({ done, total });
+  const [celebrate, setCelebrate] = useState(false);
+  if (seen.done !== done || seen.total !== total) {
+    setSeen({ done, total });
+    setCelebrate(total > 0 && done === total && seen.total === total);
+  }
   const quranParts = [
     quranPara !== null ? t("quranProgress", { para: n(quranPara) }) : null,
     streak > 0 ? t("quranStreak", { days: n(streak) }) : null,
@@ -47,6 +55,7 @@ export function ProgressCard({
       <GirihPattern opacity={0.07} className="-z-10 text-white" />
       <div className="flex items-center gap-6 p-6 pb-4">
         <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
+          {celebrate ? <span aria-hidden="true" data-testid="plan-complete" className="rp-complete absolute inset-0 rounded-rp-full border-4 border-rp-gold" /> : null}
           <svg aria-hidden="true" focusable="false" width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90">
             <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="white" strokeOpacity={0.2} strokeWidth={STROKE} />
             <circle

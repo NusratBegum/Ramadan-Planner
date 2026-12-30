@@ -878,6 +878,7 @@
             "sehri": "Sehri & intention",
             "iftar": "Iftar",
             "lastTen": "Last ten nights",
+            "daily": "Every day",
             "quran": "From the Quran"
         },
         "items": {
@@ -953,7 +954,9 @@
         "monthly": "Monthly",
         "walletButton": "Give ৳{amount} via bKash / Nagad",
         "walletButtonNoAmount": "Give via bKash / Nagad",
-        "cardButton": "Give by card from abroad",
+        "sponsorTitle": "Donate or sponsor",
+        "sponsorText": "Once or every month, as much as you like, as a person or an organisation. Payment happens on an outside page; your card details never reach us.",
+        "sponsorButton": "Go to the payment page",
         "card": {
             "title": "Give by card",
             "description": "Living abroad? You can give by card. Payment happens on Stripe's secure page; your card details never reach us.",

@@ -9,7 +9,7 @@ vi.mock("@clerk/tanstack-react-start/server", () => ({ clerkMiddleware: () => ({
 vi.mock("@/lib/prayer-times", async (original) => ({ ...(await original<object>()), fetchPrayerTimes: lib.prayer }));
 vi.mock("@/lib/ramadan-timetable", () => ({ fetchRamadanTimetable: lib.timetable }));
 vi.mock("@/lib/quran", () => ({ fetchSurah: lib.surah }));
-vi.mock("@/lib/geocoding", () => ({ searchCities: lib.cities }));
+vi.mock("@/lib/geocoding", async (original) => ({ ...(await original<typeof import("@/lib/geocoding")>()), searchCities: lib.cities }));
 
 import { handleMcp, mcpMethodNotAllowed } from "./mcp";
 

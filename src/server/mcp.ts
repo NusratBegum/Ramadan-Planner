@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { DISTRICTS, normalizeDistrictQuery } from "@/lib/districts";
-import { searchCities } from "@/lib/geocoding";
+import { nameLanguage, searchCities } from "@/lib/geocoding";
 import { moonToday } from "@/lib/moon";
 import { fetchPrayerTimes, todayDateString } from "@/lib/prayer-times";
 import { fetchRamadanTimetable } from "@/lib/ramadan-timetable";
@@ -37,7 +37,7 @@ export async function resolvePlace(input: string): Promise<Place> {
     const d = DISTRICTS.find((x) => [x.en, x.bn, ...(x.aliases ?? [])].some((n) => normalizeDistrictQuery(n) === q));
     if (d) return { name: `${d.en}, Bangladesh`, latitude: d.lat, longitude: d.lng, timezone: "Asia/Dhaka", country: "BD" };
   }
-  const lang = /[\u0980-\u09FF]/.test(name) ? "bn" : "en";
+  const lang = nameLanguage(name);
   // Two short tries: a lookup normally takes well under a second, and a stalled connection is worth replacing.
   const search = () => searchCities(name, lang, AbortSignal.timeout(4000));
   const cities = await search().catch(search).catch((error) => {
