@@ -102,12 +102,16 @@ The icons come from the PWA icons in `public/icons/`.
   saved yet (macOS: at launch only). On Windows it shows the system webview's own error page.
 - On macOS the desktop app cannot show notifications: WKWebView refuses them without asking, and only a private API or
   giving the site access to the shell would change that.
-- Web push works on Android (Chrome, delegated to the app). iOS WKWebView does not support the Push API, so
-  reminders in the iOS app need native push (below).
+- Web push works on Android (Chrome, delegated to the app). iOS WKWebView does not support the Push API, so the iPhone
+  app keeps the reminders on the phone (`src/lib/native-reminders.ts`, `@capacitor/local-notifications`): every time it
+  opens, and after every change, the site hands iOS the next 7 days (at most 60; iOS drops anything beyond 64). They
+  come with the app closed or offline, at the phone's own place. **If the app is not opened for 7 days they stop** until
+  it is opened again. App builds without the plugin behave as before.
 
 ## Follow-ups (not built)
 
-- iOS native push through `@capacitor/push-notifications` (APNs), wired into the reminder dispatch.
+- iOS native push through `@capacitor/push-notifications` (APNs), wired into the reminder dispatch: reminders that go on
+  after 7 days without opening the app.
 - Deep links and universal links (`assetlinks.json`, `apple-app-site-association`), also needed for native OAuth.
 - Home-screen widgets (prayer and iftar times).
 - Native adhan audio and alarms.

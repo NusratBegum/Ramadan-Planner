@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { REMINDERS_HREF } from "@/components/prayer/prayer-list";
-import { PERMISSION_EVENT, useNotificationPermission } from "@/components/reminders/use-guest-local-reminders";
+import { useNotificationPermission } from "@/components/reminders/use-guest-local-reminders";
+import { PERMISSION_EVENT, hasNativeReminders } from "@/lib/native-reminders";
 import { Link } from "@/components/shared/link";
 import { useTranslations } from "@/i18n/use-intl";
 import { hasPushSubscription } from "@/lib/push-subscribe";
@@ -24,7 +25,8 @@ export function ReminderNote() {
       window.removeEventListener(PERMISSION_EVENT, check);
     };
   }, [isGuest]);
-  if (allowed && !isGuest && subscribed) return null;
+  // `allowed` is false while hydrating, so the app check cannot differ from the server render.
+  if (allowed && (hasNativeReminders() || (!isGuest && subscribed))) return null;
   return (
     <Link href={REMINDERS_HREF} data-testid="reminder-note" className="rp-caption rp-measure flex min-h-11 items-center text-rp-accent">
       {allowed && isGuest ? t("guestNotifyBody") : `${t("pushOffTitle")} · ${t("pushOffBody")}`}

@@ -1,0 +1,102 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useAuth } from "@/components/providers/auth-provider";
+import { deviceTimeZone, nextDayISO } from "@/components/today/use-home-timings";
+import { listReminderRulesAction, type ReminderRuleDTO } from "@/actions/planner";
+import { shellUrls } from "@/hooks/use-shell-day";
+import { fetchCached, peekCached } from "@/lib/data-cache";
+import { useGuestReminderRules } from "@/lib/guest-reminders";
+import { hasNativeReminders, refreshNativePermission, replaceNativeReminders } from "@/lib/native-reminders";
+import { todayISOInZone } from "@/lib/prayer-phase";
+import type { RulePrayerTimes } from "@/lib/reminder-time";
+import { readStoredLocation, signedInFromCookie, subscribeStoredLocation } from "@/lib/user-location";
+import { upcomingReminderDays, useNotificationPermission, useReminderText } from "./use-guest-local-reminders";
+
+/** How far ahead the phone's list reaches. The Reminders page says it ("nativeNotifyBody"). */
+const DAYS = 7;
+
+/** The coming days' prayer times at the person's place; offline, the days already on the device. */
+async function comingDays(timeZone: string): Promise<{ day: string; prayerTimes: RulePrayerTimes }[]> {
+  const days = [todayISOInZone(new Date(), timeZone)];
+  while (days.length < DAYS) days.push(nextDayISO(days[days.length - 1]));
+  const answers = await Promise.all(
+    days.map(async (day) => {
+      const url = shellUrls(day).today;
+      const data = await fetchCached<{ prayerTimes: RulePrayerTimes }>(url).catch(() =>
+        peekCached<{ prayerTimes: RulePrayerTimes }>(url),
+      );
+      return data ? [{ day, prayerTimes: data.prayerTimes }] : [];
+    }),
+  );
+  return answers.flat();
+}
+
+// One replacement at a time, in order: the last list wins.
+let queue: Promise<void> = Promise.resolve();
+
+/**
+ * In the iPhone app: keeps the phone's reminder list in step with the person's rules, place and language. It is made
+ * again on every opening and every change, for guests and accounts alike (WKWebView has no web push).
+ */
+export function useNativeReminders(): void {
+  const text = useReminderText();
+  const { user, isGuest, loading } = useAuth();
+  const { data: guestRules } = useGuestReminderRules();
+  const [server, setServer] = useState<{ userId: string; rules: ReminderRuleDTO[] } | null>(null);
+  const [opened, setOpened] = useState(0);
+  const permission = useNotificationPermission();
+  // Date, place, calculation and minute corrections in one string.
+  const place = useSyncExternalStore(subscribeStoredLocation, () => (hasNativeReminders() ? shellUrls().today : null), () => null);
+
+  useEffect(() => {
+    if (!hasNativeReminders()) return;
+    const open = () => {
+      if (document.visibilityState !== "visible") return;
+      setOpened((n) => n + 1);
+      void refreshNativePermission().catch(() => {});
+    };
+    open();
+    document.addEventListener("visibilitychange", open);
+    return () => document.removeEventListener("visibilitychange", open);
+  }, []);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (!hasNativeReminders() || loading || !userId) return;
+    let live = true;
+    const read = () =>
+      void listReminderRulesAction()
+        .then((res) => {
+          if (live && res.ok) setServer({ userId, rules: res.data });
+        })
+        .catch(() => {}); // Offline: the phone keeps the list it has.
+    read();
+    window.addEventListener("rp-tracker-updated", read);
+    return () => {
+      live = false;
+      window.removeEventListener("rp-tracker-updated", read);
+    };
+  }, [loading, userId, opened]);
+
+  // A saved page opened offline can say "guest" to someone who is signed in: then their rules are unknown, not empty.
+  const rules = !isGuest ? (server?.userId === userId ? server?.rules : undefined) : guestRules;
+  useEffect(() => {
+    if (!hasNativeReminders() || loading || permission !== "granted" || !place || !rules) return;
+    if (isGuest && signedInFromCookie(document.cookie)) return;
+    let live = true;
+    const timeZone = readStoredLocation()?.tz ?? deviceTimeZone();
+    const wanted = rules.some((r) => r.enabled && r.channels.includes("push"));
+    void (wanted ? comingDays(timeZone) : Promise.resolve([])).then((days) => {
+      // No times at all (offline at a new place): better the old list than none.
+      if (!live || (wanted && days.length === 0)) return;
+      // iOS refuses a time that has just passed, and with it the whole list.
+      const from = new Date(Date.now() + 10_000);
+      const list = upcomingReminderDays(rules, days, timeZone, from).map(({ rule, at }) => ({ ...text(rule), at }));
+      queue = queue.then(() => replaceNativeReminders(list)).catch(() => {});
+    });
+    return () => {
+      live = false;
+    };
+  }, [rules, isGuest, loading, permission, place, opened, text]);
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { fromZonedTime } from "date-fns-tz";
 import { useTranslations } from "@/i18n/use-intl";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -12,6 +12,7 @@ import { useLocalTodayISO } from "@/hooks/use-local-day";
 import { readStoredLocation, subscribeStoredLocation } from "@/lib/user-location";
 import { deviceTimeZone } from "@/components/today/use-home-timings";
 import type { ReminderRuleDTO } from "@/actions/planner";
+import { PERMISSION_EVENT, hasNativeReminders, nativePermission, requestNativePermission } from "@/lib/native-reminders";
 
 export interface GuestOccurrence {
   rule: ReminderRuleDTO;
@@ -39,24 +40,57 @@ export function upcomingGuestReminders(
   return out;
 }
 
+/** iOS keeps the 64 nearest notifications of an app and drops the rest without a word; stay below it. */
+export const NATIVE_LIMIT = 60;
+
+/** The nearest reminders over several days, for a device that shows them itself (use-native-reminders.ts). */
+export function upcomingReminderDays(
+  rules: ReminderRuleDTO[],
+  days: { day: string; prayerTimes: RulePrayerTimes }[],
+  timeZone: string,
+  now: Date,
+): GuestOccurrence[] {
+  return days
+    .flatMap(({ day, prayerTimes }) => upcomingGuestReminders(rules, prayerTimes, day, timeZone, now))
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, NATIVE_LIMIT);
+}
+
+/** A reminder's title and text in the current language. */
+export function useReminderText(): (rule: ReminderRuleDTO) => { title: string; body: string } {
+  const t = useTranslations("reminders");
+  const tSalah = useTranslations("salah");
+  return useCallback(
+    ({ type, label }) => {
+      const name =
+        type === "sehri" || type === "iftar" || type === "custom"
+          ? t(type)
+          : tSalah(type as "fajr" | "dhuhr" | "asr" | "maghrib" | "isha" | "taraweeh" | "tahajjud");
+      return { title: label || name, body: t("localNotificationBody", { name }) };
+    },
+    [t, tSalah],
+  );
+}
+
 const SHOWN_PREFIX = "rp_guest_notified_";
-/** Dispatched after asking for notification permission, so open screens re-read it. */
-export const PERMISSION_EVENT = "rp-notification-permission";
 
 function subscribePermission(onChange: () => void): () => void {
   window.addEventListener(PERMISSION_EVENT, onChange);
   return () => window.removeEventListener(PERMISSION_EVENT, onChange);
 }
-const readPermission = (): NotificationPermission | "unsupported" =>
-  typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+export function readNotificationPermission(): NotificationPermission | "unsupported" {
+  if (hasNativeReminders()) return nativePermission();
+  return typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+}
 
-/** This browser's notification permission, live after requestNotificationPermission(). Server: "unsupported". */
+/** This browser's (or the app's) notification permission, live after requestNotificationPermission(). Server: "unsupported". */
 export function useNotificationPermission(): NotificationPermission | "unsupported" {
-  return useSyncExternalStore(subscribePermission, readPermission, () => "unsupported");
+  return useSyncExternalStore(subscribePermission, readNotificationPermission, () => "unsupported");
 }
 
 /** Ask once (a user gesture must call this) and tell open screens. */
 export async function requestNotificationPermission(): Promise<NotificationPermission | "unsupported"> {
+  if (hasNativeReminders()) return requestNativePermission();
   if (typeof Notification === "undefined") return "unsupported";
   const result = await Notification.requestPermission();
   window.dispatchEvent(new Event(PERMISSION_EVENT));
@@ -87,13 +121,12 @@ async function show(title: string, body: string, tag: string): Promise<void> {
  * app is closed), which is why the Reminders page asks guests to create an account.
  */
 export function useGuestLocalReminders(): void {
-  const t = useTranslations("reminders");
-  const tSalah = useTranslations("salah");
+  const text = useReminderText();
   const { isGuest, loading } = useAuth();
   const { data: rules } = useGuestReminderRules();
   const today = useLocalTodayISO();
   const permission = useNotificationPermission();
-  const active = !loading && isGuest && permission === "granted";
+  const active = !loading && isGuest && permission === "granted" && !hasNativeReminders();
   // Follows the place and the minute corrections: the shell does not render again when Settings changes them.
   const url = useSyncExternalStore(subscribeStoredLocation, () => (active ? shellUrls().today : null), () => null);
   const { data: timings } = useCached<{ prayerTimes?: RulePrayerTimes }>(url);
@@ -102,16 +135,10 @@ export function useGuestLocalReminders(): void {
     const prayerTimes = timings?.prayerTimes;
     if (!active || !prayerTimes || rules.length === 0) return;
     const timeZone = readStoredLocation()?.tz ?? deviceTimeZone();
-    const name = (type: string) =>
-      type === "sehri" || type === "iftar" || type === "custom"
-        ? t(type)
-        : tSalah(type as "fajr" | "dhuhr" | "asr" | "maghrib" | "isha" | "taraweeh" | "tahajjud");
-    const timers = upcomingGuestReminders(rules, prayerTimes, today, timeZone, new Date()).map(({ rule, at }) =>
-      window.setTimeout(
-        () => void show(rule.label || name(rule.type), t("localNotificationBody", { name: name(rule.type) }), `${rule.id}_${today}`),
-        at.getTime() - Date.now(),
-      ),
-    );
+    const timers = upcomingGuestReminders(rules, prayerTimes, today, timeZone, new Date()).map(({ rule, at }) => {
+      const { title, body } = text(rule);
+      return window.setTimeout(() => void show(title, body, `${rule.id}_${today}`), at.getTime() - Date.now());
+    });
     return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [active, rules, timings, today, t, tSalah]);
+  }, [active, rules, timings, today, text]);
 }

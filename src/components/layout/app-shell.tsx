@@ -11,11 +11,13 @@ import { prefetchAppData } from "@/lib/prefetch-app-data";
 import { track } from "@/lib/track";
 import { useRouter } from "@tanstack/react-router";
 import { useGuestLocalReminders } from "@/components/reminders/use-guest-local-reminders";
+import { useNativeReminders } from "@/components/reminders/use-native-reminders";
 
-/** Renders nothing: guest reminders as browser notifications while the app is open (own component, so rule
- *  changes do not re-render the shell). */
-function GuestLocalReminders() {
+/** Renders nothing: guest reminders as browser notifications while the app is open, or the iPhone app's own list
+ *  (own component, so rule changes do not re-render the shell). */
+function LocalReminders() {
   useGuestLocalReminders();
+  useNativeReminders();
   return null;
 }
 
@@ -65,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <MobileNav />
-      <GuestLocalReminders />
+      <LocalReminders />
       <PageViews />
       <OfflineSnapshot />
     </div>
