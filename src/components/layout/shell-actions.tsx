@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { switchLocaleAction } from "@/actions/locale";
 import { Link } from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
+import { SegmentThumb } from "@/components/ui/segment-thumb";
 import { cn } from "@/lib/utils";
 
 /** Toggles bn/en and re-runs the root loader so the new locale's messages render. */
@@ -48,8 +49,9 @@ export function LanguageSegmented({ className }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label={t("language")}
-      className={cn("inline-grid min-h-12 grid-cols-2 rounded-rp-input bg-rp-accent-tint p-0.5", className)}
+      className={cn("relative inline-grid min-h-12 grid-cols-2 rounded-rp-input bg-rp-accent-tint p-0.5", className)}
     >
+      <SegmentThumb index={locale.startsWith("en") ? 1 : 0} count={options.length} />
       {options.map((o) => {
         const selected = locale.startsWith(o.value);
         return (
@@ -64,8 +66,8 @@ export function LanguageSegmented({ className }: { className?: string }) {
               if (!selected) switchLocale();
             }}
             className={cn(
-              "rp-callout min-w-[88px] rounded-rp-sm px-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus",
-              selected ? "bg-rp-surface font-semibold text-rp-ink shadow-rp-soft" : "text-rp-muted hover:text-rp-ink",
+              "rp-callout relative min-w-[88px] rounded-rp-sm px-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus",
+              selected ? "font-semibold text-rp-ink" : "text-rp-muted hover:text-rp-ink",
             )}
           >
             {o.label}

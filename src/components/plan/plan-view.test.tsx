@@ -66,6 +66,23 @@ describe("ProgressCard", () => {
     expect(screen.getByText("Quran 3/30 juz")).toBeInTheDocument();
   });
 
+  it("lights the ring when the last amal is ticked, not when a finished day opens or unticks", () => {
+    const card = (done: number, total: number) => (
+      <WithIntl>
+        <ProgressCard done={done} total={total} quranPara={null} streak={0} />
+      </WithIntl>
+    );
+    const lit = () => screen.queryByTestId("plan-complete") !== null;
+    const { rerender } = render(card(0, 0));
+    // The saved list arrives after the first render.
+    rerender(card(3, 3));
+    expect(lit()).toBe(false);
+    rerender(card(2, 3));
+    expect(lit()).toBe(false);
+    rerender(card(3, 3));
+    expect(lit()).toBe(true);
+  });
+
   it("keeps white text at >= 4.5:1 on the lightest gradient stop", () => {
     const css = fs.readFileSync(path.resolve(import.meta.dirname, "../../styles/globals.css"), "utf8");
     const hex = /--rp-teal-600:\s*(#[0-9A-Fa-f]{6})/.exec(css)?.[1];
