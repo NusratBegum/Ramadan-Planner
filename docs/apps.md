@@ -21,7 +21,9 @@ window gives the remote site no IPC access, except three reminder commands on ma
 links in the user's browser or mail app. On Linux the shell itself asks before the site may use the location or show
 notifications, because WebKitGTK refuses both without asking (`src-tauri/src/linux.rs`). On macOS the system asks for the
 location with the text in `src-tauri/Info.plist`, and for notifications when a reminder is
-turned on. macOS may refuse notifications to an unsigned app.
+turned on. macOS refuses notifications without asking unless the whole app bundle is signed, so
+local builds are signed ad hoc (`signingIdentity: "-"`); `APPLE_SIGNING_IDENTITY` replaces it for a release.
+A signed app may only use the location because of `src-tauri/Entitlements.plist`.
 
 ## Build
 

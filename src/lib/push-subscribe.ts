@@ -34,7 +34,10 @@ export async function hasPushSubscription(): Promise<boolean> {
 /** Ask for permission, subscribe this browser and store the subscription for the signed-in user. */
 export async function subscribeToPush(): Promise<PushResult> {
   try {
-    if (hasNativeReminders()) return (await requestNativePermission()) === "granted" ? "ok" : "denied";
+    if (hasNativeReminders()) {
+      const answer = await requestNativePermission();
+      return answer === "granted" ? "ok" : answer === "denied" ? "denied" : "error";
+    }
     if (!pushSupported()) return "unsupported";
     const vapidPublicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
     if (!vapidPublicKey) return "missing-key";

@@ -87,22 +87,24 @@ pub fn reminders_permission() -> &'static str {
   }
 }
 
-/// Asks once; macOS remembers the answer.
+/// Asks once; macOS remembers the answer. An app without a whole-bundle signature is refused without a question, which
+/// is not an answer: the permission itself is read again.
 #[tauri::command(async)]
 pub fn reminders_ask() -> &'static str {
   let Some(center) = center() else { return "denied" };
   let (tx, rx) = mpsc::channel();
   center.requestAuthorizationWithOptions_completionHandler(
     UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound,
-    &RcBlock::new(move |granted: Bool, error: *mut NSError| {
+    &RcBlock::new(move |_granted: Bool, error: *mut NSError| {
       // SAFETY: null or a valid error for the length of this call.
       if let Some(error) = unsafe { error.as_ref() } {
         eprintln!("notifications refused: {}", error.localizedDescription());
       }
-      let _ = tx.send(granted.as_bool());
+      let _ = tx.send(());
     }),
   );
-  if rx.recv().unwrap_or(false) { "granted" } else { "denied" }
+  let _ = rx.recv();
+  reminders_permission()
 }
 
 /// Makes `list` the only scheduled reminders.

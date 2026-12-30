@@ -44,6 +44,9 @@ describe("native reminders", () => {
 
     plugin.requestPermissions.mockResolvedValue({ display: "denied" });
     expect(await subscribeToPush()).toBe("denied");
+    // Refused without a question (a Mac app that is not signed): not the person's answer.
+    plugin.requestPermissions.mockResolvedValue({ display: "prompt" });
+    expect(await subscribeToPush()).toBe("error");
     plugin.requestPermissions.mockResolvedValue({ display: "granted" });
     expect(await requestNativePermission()).toBe("granted");
     expect(await hasPushSubscription()).toBe(true);
