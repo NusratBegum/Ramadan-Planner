@@ -14,12 +14,15 @@ export const Route = createFileRoute("/_app/duas")({
     });
     return { ...h, meta: [...h.meta, { name: "robots", content: "index, follow" }] };
   },
-  // Its own chunk, loaded only when the group is on.
-  // FEATURES.quranDuas as a build constant (vite.config.ts): while it is off the unapproved texts are not in the bundle.
-  loader: async () => (import.meta.env.QURAN_DUAS ? (await import("@/lib/quran-duas")).QURAN_DUAS : []),
+  // Each group is its own chunk, loaded only when it is on. The flags are build constants (vite.config.ts): while one is off
+  // its unapproved texts are not in the bundle.
+  loader: async () => ({
+    quranDuas: import.meta.env.QURAN_DUAS ? (await import("@/lib/quran-duas")).QURAN_DUAS : [],
+    dailyDuas: import.meta.env.DAILY_DUAS ? (await import("@/lib/daily-duas")).DAILY_DUAS : [],
+  }),
   component: DuasRoute,
 });
 
 function DuasRoute() {
-  return <DuasPage quranDuas={Route.useLoaderData()} />;
+  return <DuasPage {...Route.useLoaderData()} />;
 }

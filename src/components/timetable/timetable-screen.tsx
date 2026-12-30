@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "@/i18n/use-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { SegmentThumb } from "@/components/ui/segment-thumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PrintIcon, ShareIcon } from "@/components/icons/islamic-icons";
 import { oddNightStartingAfter } from "@/lib/ramadan-nights";
@@ -190,7 +191,8 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
           <div className="min-w-0 space-y-4">
             {/* HIG segmented control (Figma page 12, D4): the visible label is the short name, the accessible name the
                 full one (it starts with the visible text). */}
-            <div role="group" aria-label={t("decades")} className="grid min-h-12 grid-cols-3 rounded-rp-input bg-rp-accent-tint p-0.5 print:hidden">
+            <div role="group" aria-label={t("decades")} className="relative grid min-h-12 grid-cols-3 rounded-rp-input bg-rp-accent-tint p-0.5 print:hidden">
+              <SegmentThumb index={activeDecade} count={DECADES.length} />
               {DECADES.map((d, i) => (
                 <button
                   key={d.id}
@@ -200,8 +202,8 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
                   onClick={() => setDecade(i)}
                   data-decade={d.id}
                   className={cn(
-                    "rp-small min-w-0 truncate rounded-[7px] px-1 text-[min(0.9375rem,4.6vw)]! font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus",
-                    activeDecade === i ? "bg-rp-surface text-rp-ink shadow-sm" : "text-rp-muted hover:text-rp-ink",
+                    "rp-small relative min-w-0 truncate rounded-rp-sm px-1 text-[min(0.9375rem,4.6vw)]! font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rp-focus",
+                    activeDecade === i ? "text-rp-ink" : "text-rp-muted hover:text-rp-ink",
                   )}
                 >
                   {t(`${d.id}Short`)}
@@ -224,7 +226,8 @@ export function TimetableScreen({ initial = null, district }: { initial?: Ramada
                   key={d.id}
                   aria-label={t(d.id)}
                   data-decade-panel={d.id}
-                  className={activeDecade === i ? "block" : "hidden print:block"}
+                  // Only a chosen period rises in; the first one is simply there.
+                  className={activeDecade === i ? cn("block", decade !== null && "rp-panel-in") : "hidden print:block"}
                 >
                   <h2 className="hidden px-4 pt-4 text-[1rem] font-semibold print:block">{t(d.id)}</h2>
                   <ol className="divide-y divide-rp-rule print:divide-neutral-300">

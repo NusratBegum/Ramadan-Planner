@@ -222,7 +222,7 @@ export function SupportPage({
 
       {stripeEnabled ? <TransparencyCard /> : null}
 
-      {walletsReady || cardUrl ? (
+      {walletsReady ? (
         <Card className="px-5" data-testid="give-card">
           <h2 className="rp-h2 text-rp-ink">{t("giveTitle")}</h2>
 
@@ -282,25 +282,28 @@ export function SupportPage({
             </div>
           </div>
 
-          <div className="space-y-3">
-            {walletsReady ? (
-              <Button size="lg" className="w-full" disabled={amount === null} onClick={() => setSheetOpen(true)} data-testid="wallet-button">
-                {walletLabel}
-              </Button>
-            ) : null}
-            {cardUrl ? (
-              <Button asChild variant="outline" size="lg" className="w-full">
-                <a href={cardUrl} target="_blank" rel="noopener noreferrer" data-testid="card-button">
-                  {t("cardButton")}
-                  <span className="sr-only">({t("opensNewTab")})</span>
-                </a>
-              </Button>
-            ) : null}
-          </div>
+          <Button size="lg" className="w-full" disabled={amount === null} onClick={() => setSheetOpen(true)} data-testid="wallet-button">
+            {walletLabel}
+          </Button>
         </Card>
       ) : null}
 
       {stripeEnabled ? <CardDonation /> : null}
+
+      {cardUrl ? (
+        <Card className="px-5" data-testid="sponsor-card">
+          <div className="space-y-1">
+            <h2 className="rp-h2 text-rp-ink">{t("sponsorTitle")}</h2>
+            <p className="rp-small text-rp-ink">{t("sponsorText")}</p>
+          </div>
+          <Button asChild size="lg" className="w-full">
+            <a href={cardUrl} target="_blank" rel="noopener noreferrer" data-testid="card-button">
+              {t("sponsorButton")}
+              <span className="sr-only">({t("opensNewTab")})</span>
+            </a>
+          </Button>
+        </Card>
+      ) : null}
 
       {canGive ? (
         <p className="rp-caption rp-measure px-4 text-rp-muted" data-testid="support-note">

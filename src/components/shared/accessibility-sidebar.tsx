@@ -165,10 +165,10 @@ export function AccessibilityControls({ className }: { className?: string }) {
               onClick={() => setTheme(option.value)}
               aria-pressed={mounted ? theme === option.value : undefined}
               className={cn(
-                "flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs transition-colors",
+                "flex min-h-12 flex-col items-center justify-center gap-1 rounded-rp-input px-2 py-2 transition-colors",
                 mounted && theme === option.value
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  ? "bg-rp-live text-rp-on-live"
+                  : "bg-rp-accent-tint text-rp-ink hover:text-rp-accent",
               )}
               aria-label={option.label}
             >

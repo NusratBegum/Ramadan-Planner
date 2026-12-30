@@ -36,6 +36,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import type { SurahDetail, QuranAyah, ReciterInfo } from "@/lib/quran";
+import { scrollBehavior } from "@/lib/smooth-scroll";
 import { cn } from "@/lib/utils";
 import { useQuranBookmarks } from "@/hooks/use-quran-bookmarks";
 import { toggleBookmark } from "@/lib/quran-bookmarks";
@@ -216,7 +217,7 @@ export function QuranReader({ surahNumber, initialText = null }: QuranReaderProp
   const scrollToAyah = useCallback((ayahNum: number) => {
     const el = ayahRefs.current.get(ayahNum);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     }
   }, []);
 

@@ -1,23 +1,43 @@
 /**
- * Copies the hadiths listed below, unchanged, from HadeethEnc.com into src/lib/hadith.json, and writes the list a scholar
- * checks, docs/hadith.md. Its terms: keep the text as it is, credit HadeethEnc.com, no paywall.
- *   npx tsx scripts/build-hadith.ts            write both files
- *   npx tsx scripts/build-hadith.ts --check    only compare: exits 1 when the copy differs from the source
+ * Copies the hadiths listed below, unchanged, from HadeethEnc.com into src/lib, and writes the lists a scholar checks, in docs:
+ * hadith.json and hadith.md (fasting), daily-duas.json and daily-duas.md. Its terms: keep the text as it is, credit
+ * HadeethEnc.com, no paywall.
+ *   npx tsx scripts/build-hadith.ts            write all four files
+ *   npx tsx scripts/build-hadith.ts --check    only compare: exits 1 when a copy differs from the source
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Hadith } from "../src/lib/hadith";
 
 const SOURCE = process.env.SOURCE ?? "https://hadeethenc.com/api/v1";
-const JSON_FILE = "src/lib/hadith.json";
-const DOC_FILE = "docs/hadith.md";
 
-// The publisher's category "Fasting" (137), without the few entries that are mainly about something else.
-const FASTING = "137";
-const IDS = [
-  2754, 3015, 3449, 3546, 3738, 3755, 3769, 4196, 4202, 4436, 4438, 4439, 4449, 4457, 4459, 4495, 4498, 4503, 4505, 4507, 4508, 4522, 4523,
-  4524, 4525, 4526, 4527, 4530, 4531, 4534, 4538, 4540, 4541, 4545, 4546, 4548, 4549, 4944, 5908, 6013, 6017, 6179, 6183, 6185, 6213, 6217,
-  6399, 10107, 10108, 10111, 10121,
-];
+/** `category`: the publisher's own. Its children (or only `topics` of them) become the topics, in that order. */
+interface TextSet { file: string; heading: string; flag: string; category: string; topics?: string[]; ids: number[] }
+
+// Left out of both: entries that are mainly about something else, or that hold no dua to say.
+const FASTING: TextSet = {
+  file: "hadith",
+  heading: "Hadiths on fasting",
+  flag: "hadith",
+  category: "137",
+  ids: [
+    2754, 3015, 3449, 3546, 3738, 3755, 3769, 4196, 4202, 4436, 4438, 4439, 4449, 4457, 4459, 4495, 4498, 4503, 4505, 4507, 4508, 4522, 4523,
+    4524, 4525, 4526, 4527, 4530, 4531, 4534, 4538, 4540, 4541, 4545, 4546, 4548, 4549, 4944, 5908, 6013, 6017, 6179, 6183, 6185, 6213, 6217,
+    6399, 10107, 10108, 10111, 10121,
+  ],
+};
+const DAILY_DUAS: TextSet = {
+  file: "daily-duas",
+  heading: "Daily duas and dhikr",
+  flag: "dailyDuas",
+  category: "268",
+  topics: ["301", "303", "306", "308", "307", "302", "313"],
+  ids: [
+    6274, 5490, 5503, 6082, 6093, 3008, 5508, 3567, 5475, 5507, 6211, 5477, 6273, 65906, 3037, 3504, 8294, 65092, 4949, 5473, 5141, 5932,
+    3578, 5431, 5879, 5882, 6076, 8956, 8957, 65105, 3492, 4828, 5271, 6034, 6206, 6335, 5976, 2932, 3142, 5482, 5483, 5485, 5487, 5489,
+    5488, 5502, 5915, 6047, 6112, 6163, 3167, 5329, 5491, 5878, 5883, 5884, 5914, 6040, 6072, 6102, 11300, 10410, 3598, 3056, 3596, 6331,
+    65188,
+  ],
+};
 
 interface Category { id: string; title: string; parent_id: string | null }
 interface Entry { title: string; hadeeth: string; hadeeth_ar: string; grade: string; attribution: string; categories: string[] }
@@ -28,19 +48,16 @@ async function get<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function main() {
-  const categories = {
-    bn: await get<Category[]>("/categories/list/?language=bn"),
-    en: await get<Category[]>("/categories/list/?language=en"),
-  };
-  const topics = categories.en.filter((c) => c.parent_id === FASTING).map((c) => c.id);
+async function build(set: TextSet, categories: Record<"bn" | "en", Category[]>) {
+  const jsonFile = `src/lib/${set.file}.json`;
+  const topics = set.topics ?? categories.en.filter((c) => c.parent_id === set.category).map((c) => c.id);
   const name = (lang: "bn" | "en", id: string) => categories[lang].find((c) => c.id === id)!.title.trim();
 
   const hadiths: { order: number; hadith: Hadith }[] = [];
-  for (const id of IDS) {
+  for (const id of set.ids) {
     const bn = await get<Entry>(`/hadeeths/one/?language=bn&id=${id}`);
     const en = await get<Entry>(`/hadeeths/one/?language=en&id=${id}`);
-    const topic = bn.categories.find((c) => topics.includes(c)) ?? FASTING;
+    const topic = bn.categories.find((c) => topics.includes(c)) ?? set.category;
     const hadith: Hadith = {
       id: String(id),
       topic: { bn: name("bn", topic), en: name("en", topic) },
@@ -52,25 +69,25 @@ async function main() {
       url: `https://hadeethenc.com/bn/browse/hadith/${id}`,
     };
     if (!hadith.arabic || Object.values(hadith).some((v) => typeof v === "object" && (!v.bn || !v.en))) throw new Error(`${id}: missing text`);
-    hadiths.push({ hadith, order: topic === FASTING ? topics.length : topics.indexOf(topic) });
+    hadiths.push({ hadith, order: topic === set.category ? topics.length : topics.indexOf(topic) });
   }
   const sorted = hadiths.sort((a, b) => a.order - b.order).map((h) => h.hadith);
 
   const json = `${JSON.stringify(sorted, null, 1)}\n`;
   if (process.argv.includes("--check")) {
-    const same = readFileSync(JSON_FILE, "utf8") === json;
-    console.log(same ? "hadith.json matches the source" : "hadith.json differs from the source");
-    process.exitCode = same ? 0 : 1;
+    const same = readFileSync(jsonFile, "utf8") === json;
+    console.log(same ? `${jsonFile} matches the source` : `${jsonFile} differs from the source`);
+    if (!same) process.exitCode = 1;
     return;
   }
-  writeFileSync(JSON_FILE, json);
+  writeFileSync(jsonFile, json);
 
   const cell = (text: string) => text.trim().replaceAll("|", "\\|").replace(/\r?\n/g, "<br>");
   const doc = [
-    "# Hadiths on fasting: the texts to check",
+    `# ${set.heading}: the texts to check`,
     "",
-    "Generated by `scripts/build-hadith.ts`; do not edit by hand. **Status: waiting for a scholar.** The page is built but switched",
-    "off (`hadith` in `src/config/features.ts`).",
+    "Generated by `scripts/build-hadith.ts`; do not edit by hand. **Status: waiting for a scholar.** Built but switched",
+    `off (\`${set.flag}\` in \`src/config/features.ts\`).`,
     "",
     "Nothing here was written or translated for the app: Arabic, Bengali, English, grade and source are copied unchanged from",
     "HadeethEnc.com. To leave one out, remove its number from the script and run it again.",
@@ -82,8 +99,16 @@ async function main() {
     ),
     "",
   ].join("\n");
-  writeFileSync(DOC_FILE, doc);
-  console.log(`${sorted.length} hadiths from ${SOURCE}`);
+  writeFileSync(`docs/${set.file}.md`, doc);
+  console.log(`${set.file}: ${sorted.length} hadiths from ${SOURCE}`);
+}
+
+async function main() {
+  const categories = {
+    bn: await get<Category[]>("/categories/list/?language=bn"),
+    en: await get<Category[]>("/categories/list/?language=en"),
+  };
+  for (const set of [FASTING, DAILY_DUAS]) await build(set, categories);
 }
 
 void main();

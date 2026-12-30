@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WithIntl } from "@/components/prayer/test-utils";
 import { DUAS } from "@/lib/duas";
 import { FEATURES } from "@/config/features";
+import { DAILY_DUAS } from "@/lib/daily-duas";
+import type { Hadith } from "@/lib/hadith";
 import { QURAN_DUAS, QURAN_DUA_REFS } from "@/lib/quran-duas";
 import { DuasPage } from "./duas-page";
 
@@ -141,5 +143,39 @@ describe("duas from the Quran", () => {
     fireEvent.click(screen.getByRole("button", { name: "পরিবার ও সন্তান" }));
     expect(screen.queryByTestId("quran-dua-20:25-28")).toBeNull();
     expect(screen.getByTestId("quran-dua-25:74")).toBeInTheDocument();
+  });
+});
+
+describe("duas for every day", () => {
+  // Placeholders, not hadiths.
+  const both = (v: string) => ({ bn: v, en: v });
+  const sample = (id: string, topic: string): Hadith => ({
+    id, topic: both(topic), title: both(`Title ${id}`), arabic: `نص ${id}`, text: both(`Sample ${id}`), grade: both("Grade"), source: both("Book"), url: `https://example.test/${id}`,
+  });
+  const SAMPLES = [sample("1", "Morning"), sample("2", "Home")];
+
+  it("stay hidden until a scholar has approved them", () => {
+    expect(FEATURES.dailyDuas).toBe(false);
+    render(<WithIntl><DuasPage /></WithIntl>);
+    expect(screen.queryByText("প্রতিদিনের দোয়া")).toBeNull();
+  });
+
+  it("show one topic at a time; search and stars reach them all", () => {
+    render(<WithIntl locale="en"><DuasPage dailyDuas={SAMPLES} /></WithIntl>);
+    expect(screen.getByTestId("hadith-1")).toBeInTheDocument();
+    expect(screen.queryByTestId("hadith-2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    fireEvent.click(screen.getByRole("button", { name: "Title 2: add to favourites" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Sample 1" } });
+    expect(screen.getByTestId("hadith-1")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Favourites" }));
+    expect(screen.getByRole("status")).toHaveTextContent("1 dua");
+    expect(screen.getByTestId("hadith-2")).toBeInTheDocument();
+  });
+
+  it("are complete, once each", () => {
+    expect(new Set(DAILY_DUAS.map((h) => h.id)).size).toBe(67);
+    for (const h of DAILY_DUAS) for (const f of [h.topic, h.title, h.text, h.grade, h.source]) expect(h.arabic && f.bn && f.en, h.id).toBeTruthy();
   });
 });

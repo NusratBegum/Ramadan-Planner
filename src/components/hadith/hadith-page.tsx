@@ -11,6 +11,10 @@ import { useShareText } from "@/hooks/use-share-text";
 import type { Hadith } from "@/lib/hadith";
 import { formatLocalizedNumber } from "@/lib/locale-number";
 import { matchesText } from "@/lib/quran-search";
+import { DuaActions } from "@/components/duas/dua-actions";
+
+/** What a search looks in. */
+export const hadithWords = (h: Hadith, lang: "bn" | "en") => [h.title[lang], h.text[lang], h.source[lang]].join(" ");
 
 /** /hadith: sourced hadiths by topic, with a search. Each reads title, Arabic, meaning, then grade and source. */
 export function HadithPage({ hadiths }: { hadiths: readonly Hadith[] }) {
@@ -24,7 +28,7 @@ export function HadithPage({ hadiths }: { hadiths: readonly Hadith[] }) {
   const shown = hadiths.filter(
     (h) =>
       (topic === null || h.topic[lang] === topic) &&
-      (query.trim() === "" || matchesText([h.title[lang], h.text[lang], h.source[lang]].join(" "), query)),
+      (query.trim() === "" || matchesText(hadithWords(h, lang), query)),
   );
 
   return (
@@ -71,7 +75,15 @@ export function HadithPage({ hadiths }: { hadiths: readonly Hadith[] }) {
   );
 }
 
-function HadithCard({ hadith: h, lang }: { hadith: Hadith; lang: "bn" | "en" }) {
+interface HadithCardProps {
+  hadith: Hadith;
+  lang: "bn" | "en";
+  headingLevel?: "h2" | "h3";
+  /** On /duas the card also has the star. */
+  asDua?: boolean;
+}
+
+export function HadithCard({ hadith: h, lang, headingLevel: Heading = "h2", asDua = false }: HadithCardProps) {
   const t = useTranslations("hadith");
   const { copy, share } = useShareText();
   const title = h.title[lang];
@@ -85,22 +97,26 @@ function HadithCard({ hadith: h, lang }: { hadith: Hadith; lang: "bn" | "en" }) 
       data-testid={`hadith-${h.id}`}
       className="flex flex-col gap-3 rounded-rp-lg bg-rp-surface p-5 text-rp-ink shadow-rp-soft"
     >
-      <h2 id={`hadith-${h.id}`} className="rp-row font-semibold">
+      <Heading id={`hadith-${h.id}`} className="rp-row font-semibold">
         {title}
-      </h2>
+      </Heading>
       <p lang="ar" dir="rtl" className="font-arabic text-[24px] leading-[48px] [overflow-wrap:anywhere]">
         {h.arabic}
       </p>
       <p className="rp-reading-small">{h.text[lang]}</p>
       <p className="rp-caption text-rp-gold-text">{reference}</p>
-      <div className="-mb-2 -ms-2 flex">
-        <Button variant="ghost" size="icon" aria-label={t("copy", { title })} onClick={() => void copy(text())}>
-          <Copy className="size-5" aria-hidden />
-        </Button>
-        <Button variant="ghost" size="icon" aria-label={t("share", { title })} onClick={() => void share(text())}>
-          <Share2 className="size-5" aria-hidden />
-        </Button>
-      </div>
+      {asDua ? (
+        <DuaActions id={`hadith-${h.id}`} title={title} text={text} />
+      ) : (
+        <div className="-mb-2 -ms-2 flex">
+          <Button variant="ghost" size="icon" aria-label={t("copy", { title })} onClick={() => void copy(text())}>
+            <Copy className="size-5" aria-hidden />
+          </Button>
+          <Button variant="ghost" size="icon" aria-label={t("share", { title })} onClick={() => void share(text())}>
+            <Share2 className="size-5" aria-hidden />
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

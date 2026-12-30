@@ -29,7 +29,7 @@ describe("SupportPage, nothing configured", () => {
     setup();
     expect(screen.queryByTestId("give-card")).toBeNull();
     expect(screen.queryByTestId("wallet-button")).toBeNull();
-    expect(screen.queryByTestId("card-button")).toBeNull();
+    expect(screen.queryByTestId("sponsor-card")).toBeNull();
     expect(screen.queryByTestId("cost-ledger")).toBeNull();
     expect(screen.queryByText("শিগগিরই প্রকাশ করা হবে")).toBeNull();
   });
@@ -133,6 +133,10 @@ describe("SupportPage, configured", () => {
     const card = screen.getByTestId("card-button");
     expect(card).toHaveAttribute("href", "https://opencollective.com/ramadan-planner");
     expect(card).toHaveAttribute("rel", "noopener noreferrer");
+    // The amount is chosen on the outside page, so no amount form here.
+    expect(screen.getByRole("heading", { name: "দান বা স্পন্সর করুন" })).toBeInTheDocument();
+    expect(screen.queryByTestId("give-card")).toBeNull();
+    expect(screen.getByTestId("support-note")).toBeInTheDocument();
     const ledger = screen.getByTestId("ledger-link");
     expect(ledger).toHaveAttribute("href", "https://example.org/ledger");
     expect(ledger).toHaveTextContent("প্রতিটি লেনদেনের রসিদ");
@@ -140,7 +144,7 @@ describe("SupportPage, configured", () => {
 
   it("ignores non-http card or ledger URLs", () => {
     setup({ cardUrl: "javascript:alert(1)", ledgerUrl: "ftp://x" });
-    expect(screen.queryByTestId("card-button")).toBeNull();
+    expect(screen.queryByTestId("sponsor-card")).toBeNull();
     expect(screen.queryByTestId("ledger-link")).toBeNull();
   });
 
