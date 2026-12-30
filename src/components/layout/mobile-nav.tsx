@@ -26,12 +26,16 @@ import { GuestAuthButtons, LanguageSegmented } from "./shell-actions";
 // Theme is in the header and in Settings). AppShell pads <main> by BOTTOM_NAV_CLEARANCE so content never hides behind it.
 
 const itemClass =
-  "rp-pressable flex h-14 w-full min-w-11 flex-col items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rp-focus";
+  "rp-pressable flex h-14 w-full min-w-11 flex-col items-center justify-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rp-focus";
 
-function TabContent({ icon: Icon, label }: { icon: NavItem["icon"]; label: string }) {
+function TabContent({ icon: Icon, label, active }: { icon: NavItem["icon"]; label: string; active: boolean }) {
   return (
     <>
-      <Icon size={24} strokeWidth={LUCIDE_STROKE} />
+      {/* The tint says which page is open without relying on the text colour alone. */}
+      <span className="relative flex h-7 w-14 items-center justify-center">
+        {active ? <span aria-hidden="true" className="rp-nav-pill absolute inset-0 rounded-rp-full bg-rp-accent-tint" /> : null}
+        <Icon size={24} strokeWidth={LUCIDE_STROKE} className="relative" />
+      </span>
       {/* Five labels share the bar, so they stop growing where they would touch. */}
       <span className="rp-caption text-[min(0.8125rem,4.2vw)]! leading-none whitespace-nowrap">{label}</span>
     </>
@@ -128,7 +132,7 @@ export function MobileNav() {
                 aria-current={active ? "page" : undefined}
                 className={cn(itemClass, active ? "text-rp-selected" : "text-rp-muted hover:text-rp-ink")}
               >
-                <TabContent icon={item.icon} label={t(item.shortKey ?? item.labelKey)} />
+                <TabContent icon={item.icon} label={t(item.shortKey ?? item.labelKey)} active={active} />
               </Link>
             </li>
           );
@@ -140,7 +144,7 @@ export function MobileNav() {
                 type="button"
                 className={cn(itemClass, moreActive || moreOpen ? "text-rp-selected" : "text-rp-muted hover:text-rp-ink")}
               >
-                <TabContent icon={MORE_ICON} label={t("more")} />
+                <TabContent icon={MORE_ICON} label={t("more")} active={moreActive} />
               </button>
             </SheetTrigger>
             <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-rp-xl border-0 bg-rp-page">
