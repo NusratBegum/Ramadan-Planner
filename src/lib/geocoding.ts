@@ -1,8 +1,9 @@
 // Worldwide city search for the location picker: Open-Meteo's free geocoding API (no key, CORS-enabled), called from
 // the browser. Only name, country, coordinates and zone are kept; anything malformed is dropped.
-import { isValidTimeZone } from "@/lib/user-location";
+import { coarse, isValidTimeZone, type StoredLocation } from "@/lib/user-location";
 
 export const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
+const GEOCODING_GET_URL = "https://geocoding-api.open-meteo.com/v1/get";
 
 export interface CityResult {
   id: number;
@@ -44,4 +45,20 @@ export async function searchCities(name: string, lang: "bn" | "en", signal?: Abo
   const res = await fetch(`${GEOCODING_URL}?${params}`, { signal });
   if (!res.ok) throw new Error(`geocoding ${res.status}`);
   return parseCityResults(await res.json());
+}
+
+/** The language a place name is written in, by its script. */
+export const nameLanguage = (name: string): "bn" | "en" => (/[\u0980-\u09FF]/.test(name) ? "bn" : "en");
+
+/** A saved city's name in `lang`, or null when it cannot be found again. Throws on a network or HTTP error. */
+export async function cityNameIn(lang: "bn" | "en", { label, lat, lng }: StoredLocation): Promise<string | null> {
+  if (!label) return null;
+  // The search only knows a name in its own language, so find the city's id with that one, then ask for the other.
+  const cities = await searchCities(label, nameLanguage(label));
+  const city = cities.find((c) => coarse(c.latitude) === lat && coarse(c.longitude) === lng);
+  if (!city) return null;
+  const res = await fetch(`${GEOCODING_GET_URL}?id=${city.id}&language=${lang}`);
+  if (!res.ok) throw new Error(`geocoding ${res.status}`);
+  const { name } = (await res.json()) as { name?: unknown };
+  return typeof name === "string" && name ? name.slice(0, 80) : null;
 }

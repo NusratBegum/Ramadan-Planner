@@ -10,12 +10,19 @@ import { useTranslations } from "@/i18n/use-intl";
 import { prefetchAppData } from "@/lib/prefetch-app-data";
 import { track } from "@/lib/track";
 import { useRouter } from "@tanstack/react-router";
+import { usePlaceNameLanguage } from "@/hooks/use-place-name-language";
 import { useGuestLocalReminders } from "@/components/reminders/use-guest-local-reminders";
 
 /** Renders nothing: guest reminders as browser notifications while the app is open (own component, so rule
  *  changes do not re-render the shell). */
 function GuestLocalReminders() {
   useGuestLocalReminders();
+  return null;
+}
+
+/** Renders nothing: keeps a searched city's saved name in the UI language. */
+function PlaceNameLanguage() {
+  usePlaceNameLanguage();
   return null;
 }
 
@@ -67,6 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MobileNav />
       <GuestLocalReminders />
       <PageViews />
+      <PlaceNameLanguage />
       <OfflineSnapshot />
     </div>
   );
