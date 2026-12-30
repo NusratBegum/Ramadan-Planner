@@ -1,5 +1,6 @@
-// Reminders the phone itself keeps: the iPhone app (Capacitor) hands the coming days' list to iOS, which shows them
-// with the app closed or offline. The website and app builds without the plugin never get past hasNativeReminders().
+// Reminders the device itself keeps: the iPhone app (Capacitor) and the Mac app (src-tauri/src/reminders.rs) hand the
+// coming days' list to the system, which shows them with the app closed or offline. The website and app builds without
+// this never get past hasNativeReminders().
 import type { PermissionState } from "@capacitor/core";
 
 export interface NativeReminder {
@@ -17,8 +18,13 @@ export const PERMISSION_EVENT = "rp-notification-permission";
 // take it for a promise (`then`) and hang.
 const load = () => import("@capacitor/local-notifications");
 
-/** True inside an app that can schedule reminders on the device. The native side lists its plugins before any script runs. */
+type MacBridge = (command: "permission" | "ask" | "replace", args?: object) => Promise<unknown>;
+/** The Mac app defines this in the page before any script runs. */
+const mac = () => (globalThis as { ramadanPlannerReminders?: MacBridge }).ramadanPlannerReminders;
+
+/** True inside an app that can schedule reminders on the device. Capacitor lists its plugins before any script runs. */
 export function hasNativeReminders(): boolean {
+  if (mac()) return true;
   const cap = (globalThis as { Capacitor?: { PluginHeaders?: { name: string }[] } }).Capacitor;
   return Boolean(cap?.PluginHeaders?.some((h) => h.name === "LocalNotifications"));
 }
@@ -34,18 +40,27 @@ function setPermission(display: PermissionState): Permission {
 /** The last known permission; "unsupported" until refreshNativePermission() has answered. */
 export const nativePermission = (): Permission => permission;
 
-/** Read it again: the person can change it in the phone's settings at any time. */
+/** Read it again: the person can change it in the device's settings at any time. */
 export async function refreshNativePermission(): Promise<Permission> {
+  const bridge = mac();
+  if (bridge) return setPermission((await bridge("permission")) as PermissionState);
   return setPermission((await (await load()).LocalNotifications.checkPermissions()).display);
 }
 
-/** Ask. iOS shows its question once; after a "no" it answers "denied" without asking. */
+/** Ask. The system shows its question once; after a "no" it answers "denied" without asking. */
 export async function requestNativePermission(): Promise<Permission> {
+  const bridge = mac();
+  if (bridge) return setPermission((await bridge("ask")) as PermissionState);
   return setPermission((await (await load()).LocalNotifications.requestPermissions()).display);
 }
 
 /** Make `list` the only scheduled reminders. Ids are 1..n, so a new entry replaces the old one with no gap between. */
 export async function replaceNativeReminders(list: NativeReminder[]): Promise<void> {
+  const bridge = mac();
+  if (bridge) {
+    await bridge("replace", { list: list.map((n) => ({ ...n, at: n.at.getTime() })) });
+    return;
+  }
   const { LocalNotifications: reminders } = await load();
   if (list.length > 0) {
     await reminders.schedule({

@@ -16,10 +16,12 @@ mobile icons and splash screens.
 
 The iOS (Capacitor) webview may only navigate to the site, the Clerk hosts (`*.clerk.accounts.dev`,
 `clerk.ramadan.tahmid.space`) and `checkout.stripe.com`. Other links open in the system browser. The Tauri
-window gives the remote site no IPC access and no Tauri permissions. It opens `target="_blank"`, `mailto:` and `tel:`
+window gives the remote site no IPC access, except three reminder commands on macOS that only
+`https://ramadan.tahmid.space` may call (`src-tauri/capabilities/mac-reminders.json`). It opens `target="_blank"`, `mailto:` and `tel:`
 links in the user's browser or mail app. On Linux the shell itself asks before the site may use the location or show
 notifications, because WebKitGTK refuses both without asking (`src-tauri/src/linux.rs`). On macOS the system asks for the
-location with the text in `src-tauri/Info.plist`; the shell cannot ask for notifications there yet.
+location with the text in `src-tauri/Info.plist`, and for notifications when a reminder is
+turned on. macOS may refuse notifications to an unsigned app.
 
 ## Build
 
@@ -100,12 +102,11 @@ The icons come from the PWA icons in `public/icons/`.
   On iOS, the offline fallback page shows when the site cannot be reached.
 - On Linux and macOS the desktop window shows the offline fallback page when the site cannot be reached and nothing is
   saved yet (macOS: at launch only). On Windows it shows the system webview's own error page.
-- On macOS the desktop app cannot show notifications: WKWebView refuses them without asking, and only a private API or
-  giving the site access to the shell would change that.
-- Web push works on Android (Chrome, delegated to the app). iOS WKWebView does not support the Push API, so the iPhone
-  app keeps the reminders on the phone (`src/lib/native-reminders.ts`, `@capacitor/local-notifications`): every time it
-  opens, and after every change, the site hands iOS the next 7 days (at most 60; iOS drops anything beyond 64). They
-  come with the app closed or offline, at the phone's own place. **If the app is not opened for 7 days they stop** until
+- Web push works on Android (Chrome, delegated to the app). iOS WKWebView does not support the Push API, nor does
+  macOS's, so the iPhone and Mac apps keep the reminders on the device (`src/lib/native-reminders.ts`; iPhone
+  `@capacitor/local-notifications`, Mac `src-tauri/src/reminders.rs`): every time it
+  opens, and after every change, the site hands the system the next 7 days (at most 60; iOS drops anything beyond 64). They
+  come with the app closed or offline, at the device's own place. **If the app is not opened for 7 days they stop** until
   it is opened again. App builds without the plugin behave as before.
 
 ## Follow-ups (not built)

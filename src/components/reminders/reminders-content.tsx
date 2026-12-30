@@ -71,7 +71,7 @@ export function RemindersContent() {
       setPushState(!pushSupported() ? "unsupported" : on ? "on" : readNotificationPermission() === "denied" ? "denied" : "off"),
     );
   }, [loading, isGuest, permission]);
-  // In the iPhone app the phone shows the reminders itself. Known after hydration only, like `permission`.
+  // In the iPhone and Mac apps the device shows the reminders itself. Known after hydration only, like `permission`.
   const native = permission !== "unsupported" && hasNativeReminders();
   const turnOnPush = () =>
     startTransition(async () => {

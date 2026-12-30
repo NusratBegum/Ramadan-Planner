@@ -13,7 +13,7 @@ import type { RulePrayerTimes } from "@/lib/reminder-time";
 import { readStoredLocation, signedInFromCookie, subscribeStoredLocation } from "@/lib/user-location";
 import { upcomingReminderDays, useNotificationPermission, useReminderText } from "./use-guest-local-reminders";
 
-/** How far ahead the phone's list reaches. The Reminders page says it ("nativeNotifyBody"). */
+/** How far ahead the device's list reaches. The Reminders page says it ("nativeNotifyBody"). */
 const DAYS = 7;
 
 /** The coming days' prayer times at the person's place; offline, the days already on the device. */
@@ -36,8 +36,8 @@ async function comingDays(timeZone: string): Promise<{ day: string; prayerTimes:
 let queue: Promise<void> = Promise.resolve();
 
 /**
- * In the iPhone app: keeps the phone's reminder list in step with the person's rules, place and language. It is made
- * again on every opening and every change, for guests and accounts alike (WKWebView has no web push).
+ * In the iPhone and Mac apps: keeps the device's reminder list in step with the person's rules, place and language. It is made
+ * again on every opening and every change, for guests and accounts alike (their web view has no web push).
  */
 export function useNativeReminders(): void {
   const text = useReminderText();
@@ -70,7 +70,7 @@ export function useNativeReminders(): void {
         .then((res) => {
           if (live && res.ok) setServer({ userId, rules: res.data });
         })
-        .catch(() => {}); // Offline: the phone keeps the list it has.
+        .catch(() => {}); // Offline: the device keeps the list it has.
     read();
     window.addEventListener("rp-tracker-updated", read);
     return () => {

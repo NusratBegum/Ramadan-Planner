@@ -65,4 +65,17 @@ describe("native reminders", () => {
     expect(plugin.schedule).not.toHaveBeenCalled();
     expect(plugin.cancel).not.toHaveBeenCalled();
   });
+
+  it("speaks to the Mac app's own commands when they are there", async () => {
+    vi.unstubAllGlobals();
+    const bridge = vi.fn(async (command: string) => ({ permission: "prompt", ask: "granted" })[command]);
+    vi.stubGlobal("ramadanPlannerReminders", bridge);
+    expect(hasNativeReminders()).toBe(true);
+    expect(await refreshNativePermission()).toBe("default");
+    expect(await requestNativePermission()).toBe("granted");
+    const at = new Date("2027-02-20T11:48:00Z");
+    await replaceNativeReminders([{ title: "Iftar", body: "Soon", at }]);
+    expect(bridge).toHaveBeenLastCalledWith("replace", { list: [{ title: "Iftar", body: "Soon", at: at.getTime() }] });
+    expect(plugin.schedule).not.toHaveBeenCalled();
+  });
 });

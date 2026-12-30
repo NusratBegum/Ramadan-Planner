@@ -14,7 +14,7 @@ import { usePlaceNameLanguage } from "@/hooks/use-place-name-language";
 import { useGuestLocalReminders } from "@/components/reminders/use-guest-local-reminders";
 import { useNativeReminders } from "@/components/reminders/use-native-reminders";
 
-/** Renders nothing: guest reminders as browser notifications while the app is open, or the iPhone app's own list
+/** Renders nothing: guest reminders as browser notifications while the app is open, or the iPhone or Mac app's own list
  *  (own component, so rule changes do not re-render the shell). */
 function LocalReminders() {
   useGuestLocalReminders();
